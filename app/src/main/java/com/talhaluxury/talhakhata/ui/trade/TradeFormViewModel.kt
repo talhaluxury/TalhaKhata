@@ -7,7 +7,6 @@ import com.talhaluxury.talhakhata.core.Money
 import com.talhaluxury.talhakhata.data.images.ImageStore
 import com.talhaluxury.talhakhata.data.repository.CategoryRepository
 import com.talhaluxury.talhakhata.data.repository.TradeRepository
-import com.talhaluxury.talhakhata.data.scan.ScanResult
 import com.talhaluxury.talhakhata.domain.model.EntryDetails
 import com.talhaluxury.talhakhata.domain.model.PaymentAccount
 import com.talhaluxury.talhakhata.domain.model.TradeDraft
@@ -57,7 +56,6 @@ class TradeFormViewModel(
     categories: CategoryRepository,
     private val images: ImageStore,
     private val editingId: String? = null,
-    scanned: ScanResult? = null,
 ) : ViewModel() {
     val type = repository.type
     val isEditing = editingId != null
@@ -80,7 +78,7 @@ class TradeFormViewModel(
     private var savedImage = ""
 
     init {
-        if (editingId != null) load(editingId) else if (scanned != null) prefill(scanned)
+        if (editingId != null) load(editingId)
     }
 
     private fun load(id: String) {
@@ -115,20 +113,6 @@ class TradeFormViewModel(
                 paidSoFarPaisa = paid,
             )
         }
-    }
-
-    private fun prefill(result: ScanResult) {
-        val bill = result.bill
-        _state.update {
-            it.copy(
-                amount = bill.totalPaisa?.let { total -> Money.toInput(total) }.orEmpty(),
-                partyName = bill.supplierName,
-                billNumber = bill.billNumber,
-                description = if (bill.supplierName.isBlank()) "" else "Bill from ${bill.supplierName}",
-                date = bill.date ?: it.date,
-            )
-        }
-        result.photo?.let { attachPhoto(it) }
     }
 
     fun edit(change: (TradeFormState) -> TradeFormState) {

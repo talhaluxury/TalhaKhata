@@ -15,3 +15,10 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
 const val INSERT_DELIVERY_CATEGORY =
     "INSERT OR IGNORE INTO categories (id, name, type, isDefault, isArchived) " +
         "VALUES ('exp-delivery', 'Delivery', 'EXPENSE', 1, 0)"
+
+/** Remembers which photo a scanned bill came from, so the same photo cannot be saved twice. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE market_bills ADD COLUMN scanFingerprint TEXT NOT NULL DEFAULT ''")
+    }
+}

@@ -26,4 +26,6 @@ data class MarketBillEntity(
     val billNumber: String,
     /** File name of the bill photo in app storage; empty when there is none. */
     @ColumnInfo(defaultValue = "''") val imagePath: String = "",
+    /** SHA-256 of the scanned photo; empty for bills typed in by hand. Stops one photo being saved twice. */
+    @ColumnInfo(defaultValue = "''") val scanFingerprint: String = "",
 )

@@ -22,6 +22,8 @@ data class TradeDraft(
     val account: PaymentAccount,
     /** Market bills only. */
     val imagePath: String = "",
+    /** Market bills only: SHA-256 of the scanned photo, empty for bills typed in by hand. */
+    val scanFingerprint: String = "",
 )
 
 data class CashDraft(

@@ -156,7 +156,7 @@ class BackupManager(
 
     private companion object {
         const val APP_ID = "talha-khata"
-        const val FORMAT_VERSION = 2
+        const val FORMAT_VERSION = 3
         const val DATA_ENTRY = "data.json"
         const val IMAGE_PREFIX = "images/"
         val IMAGE_NAME = Regex("[A-Za-z0-9-]+\\.jpg")

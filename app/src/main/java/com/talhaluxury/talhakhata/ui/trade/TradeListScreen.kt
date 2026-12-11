@@ -33,6 +33,7 @@ import com.talhaluxury.talhakhata.domain.model.PaymentAccount
 import com.talhaluxury.talhakhata.domain.model.TradeEntry
 import com.talhaluxury.talhakhata.domain.model.TradeType
 import com.talhaluxury.talhakhata.domain.report.DateFilter
+import com.talhaluxury.talhakhata.domain.scan.ScanNotes
 import com.talhaluxury.talhakhata.ui.components.AmountCard
 import com.talhaluxury.talhakhata.ui.components.AmountField
 import com.talhaluxury.talhakhata.ui.components.CenteredContent
@@ -179,7 +180,7 @@ private fun TradeCard(
         DateTimeFormats.time(details.time),
     ).filter { it.isNotBlank() }.joinToString(" · ")
 
-    EntryCard(details.description, Money.format(details.amountPaisa), subtitle, details.notes, type.icon, type.tint(), onOpen) {
+    EntryCard(details.description, Money.format(details.amountPaisa), subtitle, ScanNotes.preview(details.notes), type.icon, type.tint(), onOpen) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 if (entry.outstandingPaisa > 0) {

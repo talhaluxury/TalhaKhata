@@ -19,6 +19,8 @@ object Routes {
     fun list(type: TradeType) = "list/${type.name}"
     fun form(type: TradeType) = "form/${type.name}"
     const val HISTORY = "history"
+    const val SCAN_CAMERA = "scan/camera"
+    const val SCAN_REVIEW = "scan/review"
 
     /** Route patterns; "{id}" is filled in by [details] and [edit]. */
     fun detailsPattern(type: TradeType) = "details/${type.name}/{id}"

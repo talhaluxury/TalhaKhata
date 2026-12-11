@@ -1,11 +1,12 @@
 package com.talhaluxury.talhakhata.data.scan
 
-import android.net.Uri
 import com.talhaluxury.talhakhata.domain.scan.ScannedBill
+import java.io.File
 
-data class ScanResult(val bill: ScannedBill, val photo: Uri?)
+/** A scan waiting to be reviewed: what was read, and the staged (not yet saved) photo. */
+data class ScanResult(val bill: ScannedBill, val photo: File)
 
-/** Carries a scan result from the Bills screen to the new-bill form, once. */
+/** Carries a scan from the camera screen to the review screen, once. */
 class ScanHandoff {
     private var pending: ScanResult? = null
 

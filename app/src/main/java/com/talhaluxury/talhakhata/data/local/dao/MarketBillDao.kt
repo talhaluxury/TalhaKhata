@@ -3,12 +3,14 @@ package com.talhaluxury.talhakhata.data.local.dao
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.RewriteQueriesToDropUnusedColumns
 import androidx.room.Update
 import com.talhaluxury.talhakhata.data.local.entity.MarketBillEntity
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 
 @Dao
+@RewriteQueriesToDropUnusedColumns
 interface MarketBillDao {
     @Insert
     suspend fun insert(entity: MarketBillEntity)
@@ -21,6 +23,10 @@ interface MarketBillDao {
 
     @Query("SELECT * FROM market_bills WHERE id = :id")
     suspend fun findById(id: String): MarketBillEntity?
+
+    /** The description of the bill already saved from this photo, if any. */
+    @Query("SELECT description FROM market_bills WHERE scanFingerprint = :fingerprint AND scanFingerprint != '' LIMIT 1")
+    suspend fun descriptionOfScan(fingerprint: String): String?
 
     @Query(
         """

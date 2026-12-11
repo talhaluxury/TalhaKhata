@@ -49,8 +49,13 @@ abstract class TradeRepository(
         return entry to movementsFor(id).map { it.toPayment() }
     }
 
-    suspend fun duplicateCheck(draft: TradeDraft, editingId: String? = null): DuplicateCheck =
-        DuplicateDetector.check(type, draft, getAll(), editingId)
+    /** A reason to refuse that only this kind of entry knows about (for example, the same scanned photo). */
+    protected open suspend fun extraDuplicateMessage(draft: TradeDraft): String? = null
+
+    suspend fun duplicateCheck(draft: TradeDraft, editingId: String? = null): DuplicateCheck {
+        extraDuplicateMessage(draft)?.let { return DuplicateCheck.Block(it) }
+        return DuplicateDetector.check(type, draft, getAll(), editingId)
+    }
 
     /** Saves the transaction and its immediate payment together, or neither. */
     suspend fun add(draft: TradeDraft): String {

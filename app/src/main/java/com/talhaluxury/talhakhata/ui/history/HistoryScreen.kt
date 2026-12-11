@@ -27,6 +27,7 @@ import com.talhaluxury.talhakhata.domain.model.CashEntry
 import com.talhaluxury.talhakhata.domain.model.TradeType
 import com.talhaluxury.talhakhata.domain.report.DateFilter
 import com.talhaluxury.talhakhata.domain.report.HistoryItem
+import com.talhaluxury.talhakhata.domain.scan.ScanNotes
 import com.talhaluxury.talhakhata.domain.report.HistoryKind
 import com.talhaluxury.talhakhata.ui.cash.CashFormDialog
 import com.talhaluxury.talhakhata.ui.cash.CashViewModel
@@ -97,6 +98,7 @@ fun HistoryScreen(
                             val subtitle = listOf(
                                 type.singular.replaceFirstChar { it.uppercase() },
                                 entry.partyName,
+                                if (ScanNotes.isScanned(entry.details.notes)) "Scanned bill" else "",
                                 DateTimeFormats.date(item.date),
                                 DateTimeFormats.time(item.time),
                             ).filter { it.isNotBlank() }.joinToString(" · ")

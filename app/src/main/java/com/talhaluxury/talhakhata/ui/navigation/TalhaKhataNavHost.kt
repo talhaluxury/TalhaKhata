@@ -39,8 +39,11 @@ import com.talhaluxury.talhakhata.ui.history.HistoryScreen
 import com.talhaluxury.talhakhata.ui.history.HistoryViewModel
 import com.talhaluxury.talhakhata.ui.reports.ReportsScreen
 import com.talhaluxury.talhakhata.ui.reports.ReportsViewModel
-import com.talhaluxury.talhakhata.ui.trade.BillScanActions
-import com.talhaluxury.talhakhata.ui.trade.BillScanViewModel
+import com.talhaluxury.talhakhata.ui.trade.BillCameraScreen
+import com.talhaluxury.talhakhata.ui.trade.BillCameraViewModel
+import com.talhaluxury.talhakhata.ui.trade.BillScanButtons
+import com.talhaluxury.talhakhata.ui.trade.ScanReviewScreen
+import com.talhaluxury.talhakhata.ui.trade.ScanReviewViewModel
 import com.talhaluxury.talhakhata.ui.settings.SettingsScreen
 import com.talhaluxury.talhakhata.ui.settings.SettingsViewModel
 import com.talhaluxury.talhakhata.ui.trade.TradeFormScreen
@@ -129,12 +132,9 @@ fun TalhaKhataNavHost(container: AppContainer) {
                     val onDetails = { id: String -> open(Routes.details(type, id)) }
                     val onEdit = { id: String -> open(Routes.edit(type, id)) }
                     if (type == TradeType.MARKET_BILL) {
-                        val scanViewModel: BillScanViewModel = viewModel(factory = viewModelFactory {
-                            initializer { BillScanViewModel(container.billScanner, container.scanHandoff) }
-                        })
                         TradeListScreen(
                             listViewModel, onAdd, onDetails, onEdit,
-                            header = { BillScanActions(scanViewModel, onAdd) },
+                            header = { BillScanButtons(onScan = { open(Routes.SCAN_CAMERA) }, onManual = onAdd) },
                         )
                     } else {
                         TradeListScreen(
@@ -158,7 +158,6 @@ fun TalhaKhataNavHost(container: AppContainer) {
                                     repository = container.trade(type),
                                     categories = container.categories,
                                     images = container.images,
-                                    scanned = if (type == TradeType.MARKET_BILL) container.scanHandoff.take() else null,
                                 )
                             }
                         }),
@@ -190,6 +189,33 @@ fun TalhaKhataNavHost(container: AppContainer) {
                         onBack = { close(Routes.detailsPattern(type)) },
                     )
                 }
+            }
+            composable(Routes.SCAN_CAMERA) {
+                BillCameraScreen(
+                    viewModel = viewModel(factory = viewModelFactory {
+                        initializer { BillCameraViewModel(container.billScanner, container.images, container.scanHandoff) }
+                    }),
+                    onReview = { open(Routes.SCAN_REVIEW) },
+                    onBack = { close(Routes.SCAN_CAMERA) },
+                )
+            }
+            composable(Routes.SCAN_REVIEW) {
+                ScanReviewScreen(
+                    viewModel = viewModel(factory = viewModelFactory {
+                        initializer {
+                            ScanReviewViewModel(
+                                repository = container.marketBills,
+                                categories = container.categories,
+                                images = container.images,
+                                scan = container.scanHandoff.take(),
+                            )
+                        }
+                    }),
+                    images = container.images,
+                    // Saved: leave the camera too, so Back does not return to a finished scan.
+                    onDone = { close(Routes.SCAN_CAMERA) },
+                    onBack = { close(Routes.SCAN_REVIEW) },
+                )
             }
             composable(Routes.REPORTS) {
                 ReportsScreen(

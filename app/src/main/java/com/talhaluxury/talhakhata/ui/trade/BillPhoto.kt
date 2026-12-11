@@ -1,6 +1,7 @@
 package com.talhaluxury.talhakhata.ui.trade
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -30,8 +31,15 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.core.content.FileProvider
 import com.talhaluxury.talhakhata.data.images.ImageStore
 import com.talhaluxury.talhakhata.ui.theme.Spacing
+import java.io.File
+
+internal fun photoFile(context: Context) = File(File(context.cacheDir, "scans").apply { mkdirs() }, "bill.jpg")
+
+internal fun photoUri(context: Context): Uri =
+    FileProvider.getUriForFile(context, "${context.packageName}.files", photoFile(context))
 
 /** The saved bill photo; tap to see it large. */
 @Composable

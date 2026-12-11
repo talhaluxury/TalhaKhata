@@ -40,6 +40,7 @@ class MarketBillRepository(
                 partyName = draft.partyName.trim(),
                 billNumber = draft.billNumber.trim(),
                 imagePath = draft.imagePath,
+                // A photo's fingerprint never changes when the bill is edited.
             ),
         )
     }
@@ -52,8 +53,15 @@ class MarketBillRepository(
                 partyName = draft.partyName.trim(),
                 billNumber = draft.billNumber.trim(),
                 imagePath = draft.imagePath,
+                scanFingerprint = draft.scanFingerprint,
             ),
         )
+    }
+
+    override suspend fun extraDuplicateMessage(draft: TradeDraft): String? {
+        if (draft.scanFingerprint.isEmpty()) return null
+        val existing = dao.descriptionOfScan(draft.scanFingerprint) ?: return null
+        return "This bill photo is already saved (\"$existing\"). The same bill cannot be added twice."
     }
 
     override suspend fun detailsOf(id: String): EntryDetails? = dao.findById(id)?.core?.toDetails()
