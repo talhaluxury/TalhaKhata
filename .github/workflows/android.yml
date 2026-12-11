@@ -29,10 +29,9 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up the Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
+      # No separate Android SDK step: GitHub's ubuntu runners already include the SDK, platform 35
+      # and build-tools 35, with licenses accepted. (android-actions/setup-android failed with
+      # "Failed to find package 'tools'" in earlier runs.)
 
       - name: Set up Gradle (downloads and caches the dependencies)
         uses: gradle/actions/setup-gradle@v4
