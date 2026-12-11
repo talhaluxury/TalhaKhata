@@ -12,12 +12,15 @@ import com.talhaluxury.talhakhata.domain.model.CashKind
 import com.talhaluxury.talhakhata.domain.model.CategoryType
 import com.talhaluxury.talhakhata.domain.model.EntryDetails
 import com.talhaluxury.talhakhata.domain.model.PaymentAccount
+import com.talhaluxury.talhakhata.domain.rules.DuplicateCheck
+import com.talhaluxury.talhakhata.domain.rules.DuplicateDetector
 import com.talhaluxury.talhakhata.domain.validation.EntryValidator
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -34,6 +37,9 @@ data class CashFormState(
     val account: PaymentAccount = PaymentAccount.CASH,
     val error: String? = null,
     val saving: Boolean = false,
+    /** null when adding a new movement. */
+    val editingId: String? = null,
+    val duplicateWarning: String? = null,
 )
 
 class CashViewModel(private val cash: CashRepository, categories: CategoryRepository) : ViewModel() {
@@ -52,12 +58,29 @@ class CashViewModel(private val cash: CashRepository, categories: CategoryReposi
         _form.value = CashFormState()
     }
 
+    /** Opens a manual movement for editing. Payments are edited from their transaction. */
+    fun openEdit(entry: CashEntry) {
+        if (!entry.kind.isManual) return
+        val details = entry.details
+        _form.value = CashFormState(
+            amount = Money.toInput(details.amountPaisa),
+            date = details.date,
+            time = details.time,
+            description = details.description,
+            categoryId = details.categoryId,
+            notes = details.notes,
+            kind = entry.kind,
+            account = entry.account,
+            editingId = entry.id,
+        )
+    }
+
     fun closeForm() {
         _form.value = null
     }
 
     fun edit(change: (CashFormState) -> CashFormState) {
-        _form.update { current -> current?.let { change(it).copy(error = null) } }
+        _form.update { current -> current?.let { change(it).copy(error = null, duplicateWarning = null) } }
     }
 
     fun save() {
@@ -70,12 +93,19 @@ class CashViewModel(private val cash: CashRepository, categories: CategoryReposi
             account = form.account,
         )
         EntryValidator.validate(draft.details)?.let { return fail(it) }
+        // A second press after the warning means "save anyway".
+        val allowSimilar = form.duplicateWarning != null
 
         _form.update { it?.copy(saving = true) }
         viewModelScope.launch {
             try {
-                cash.addManual(draft)
-                _form.value = null
+                val duplicate = DuplicateDetector.checkCash(draft, cash.observeAll().first(), form.editingId)
+                if (duplicate is DuplicateCheck.Warn && !allowSimilar) {
+                    _form.update { it?.copy(saving = false, duplicateWarning = duplicate.message) }
+                } else {
+                    if (form.editingId == null) cash.addManual(draft) else cash.updateManual(form.editingId, draft)
+                    _form.value = null
+                }
             } catch (e: IllegalArgumentException) {
                 _form.update { it?.copy(saving = false, error = e.message) }
             }

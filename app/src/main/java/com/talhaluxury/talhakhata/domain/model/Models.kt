@@ -20,6 +20,8 @@ data class TradeDraft(
     /** Money that changed hands now. 0 means fully on credit (udhaar). */
     val paidNowPaisa: Long,
     val account: PaymentAccount,
+    /** Market bills only. */
+    val imagePath: String = "",
 )
 
 data class CashDraft(
@@ -35,6 +37,7 @@ data class TradeEntry(
     val partyName: String,
     val billNumber: String,
     val paidPaisa: Long,
+    val imagePath: String = "",
 ) {
     val outstandingPaisa: Long get() = details.amountPaisa - paidPaisa
 }
@@ -45,6 +48,8 @@ data class CashEntry(
     val categoryName: String,
     val kind: CashKind,
     val account: PaymentAccount,
+    /** Id of the sale, bill or expense this pays; null for manual money movements. */
+    val linkedId: String? = null,
 )
 
 /**

@@ -1,5 +1,6 @@
 package com.talhaluxury.talhakhata.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -23,4 +24,6 @@ data class MarketBillEntity(
     @Embedded val core: TransactionCore,
     val partyName: String,
     val billNumber: String,
+    /** File name of the bill photo in app storage; empty when there is none. */
+    @ColumnInfo(defaultValue = "''") val imagePath: String = "",
 )

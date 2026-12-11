@@ -10,6 +10,7 @@ data class TradeRow(
     @Embedded val core: TransactionCore,
     val partyName: String,
     val billNumber: String,
+    val imagePath: String,
     val categoryName: String,
     val paidPaisa: Long,
 )

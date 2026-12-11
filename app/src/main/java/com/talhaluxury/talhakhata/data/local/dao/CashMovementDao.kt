@@ -3,6 +3,7 @@ package com.talhaluxury.talhakhata.data.local.dao
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Update
 import com.talhaluxury.talhakhata.data.local.entity.CashMovementEntity
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
@@ -11,6 +12,21 @@ import kotlinx.coroutines.flow.Flow
 interface CashMovementDao {
     @Insert
     suspend fun insert(entity: CashMovementEntity)
+
+    @Update
+    suspend fun update(entity: CashMovementEntity)
+
+    @Query("SELECT * FROM cash_movements WHERE id = :id")
+    suspend fun findById(id: String): CashMovementEntity?
+
+    @Query("SELECT * FROM cash_movements WHERE saleId = :id ORDER BY date, time")
+    suspend fun paymentsForSale(id: String): List<CashMovementEntity>
+
+    @Query("SELECT * FROM cash_movements WHERE marketBillId = :id ORDER BY date, time")
+    suspend fun paymentsForMarketBill(id: String): List<CashMovementEntity>
+
+    @Query("SELECT * FROM cash_movements WHERE expenseId = :id ORDER BY date, time")
+    suspend fun paymentsForExpense(id: String): List<CashMovementEntity>
 
     @Query("DELETE FROM cash_movements WHERE id = :id")
     suspend fun delete(id: String)

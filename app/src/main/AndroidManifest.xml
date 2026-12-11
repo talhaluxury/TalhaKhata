@@ -3,11 +3,12 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!--
-      Talha Khata is fully offline and requests no permissions.
-      The lines below also stop any library from adding network access during manifest merge.
+      The app has no internet access: INTERNET is removed even if a library asks for it, so no data
+      can leave the phone. The bill scanner's library may declare ACCESS_NETWORK_STATE, which only
+      reads connectivity status and cannot send anything.
+      No camera permission is needed because photos are taken by the phone's own camera app.
     -->
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
     <application
         android:name=".TalhaKhataApp"
@@ -25,5 +26,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Lets the camera app write the bill photo into this app's private cache. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 </manifest>

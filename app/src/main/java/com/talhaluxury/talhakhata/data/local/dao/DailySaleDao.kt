@@ -24,13 +24,23 @@ interface DailySaleDao {
 
     @Query(
         """
-        SELECT t.*, '' AS billNumber, c.name AS categoryName,
+        SELECT t.*, '' AS billNumber, '' AS imagePath, c.name AS categoryName,
             (SELECT COALESCE(SUM(m.amountPaisa), 0) FROM cash_movements m WHERE m.saleId = t.id) AS paidPaisa
         FROM daily_sales t INNER JOIN categories c ON c.id = t.categoryId
         ORDER BY t.date DESC, t.time DESC, t.createdAt DESC
         """,
     )
     fun observeAll(): Flow<List<TradeRow>>
+
+    @Query(
+        """
+        SELECT t.*, '' AS billNumber, '' AS imagePath, c.name AS categoryName,
+            (SELECT COALESCE(SUM(m.amountPaisa), 0) FROM cash_movements m WHERE m.saleId = t.id) AS paidPaisa
+        FROM daily_sales t INNER JOIN categories c ON c.id = t.categoryId
+        ORDER BY t.date DESC, t.time DESC, t.createdAt DESC
+        """,
+    )
+    suspend fun getAll(): List<TradeRow>
 
     @Query("SELECT COALESCE(SUM(amountPaisa), 0) FROM daily_sales WHERE date = :date")
     fun observeTotalOn(date: LocalDate): Flow<Long>

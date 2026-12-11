@@ -26,4 +26,5 @@ internal fun TradeRow.toEntry() = TradeEntry(
     partyName = partyName,
     billNumber = billNumber,
     paidPaisa = paidPaisa,
+    imagePath = imagePath,
 )

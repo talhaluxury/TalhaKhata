@@ -154,3 +154,28 @@ fun DateTimeFields(
         )
     }
 }
+
+/** A single date chooser, used for custom date ranges. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DateButton(label: String, date: LocalDate, onDate: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    OutlinedButton(onClick = { open = true }, modifier = modifier) {
+        Text("$label: ${DateTimeFormats.date(date)}", maxLines = 1)
+    }
+    if (open) {
+        val state = rememberDatePickerState(initialSelectedDateMillis = date.toEpochDay() * MILLIS_PER_DAY)
+        DatePickerDialog(
+            onDismissRequest = { open = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    state.selectedDateMillis?.let { onDate(LocalDate.ofEpochDay(Math.floorDiv(it, MILLIS_PER_DAY))) }
+                    open = false
+                }) { Text("OK") }
+            },
+            dismissButton = { TextButton(onClick = { open = false }) { Text("Cancel") } },
+        ) {
+            DatePicker(state = state)
+        }
+    }
+}

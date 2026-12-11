@@ -32,7 +32,7 @@ import com.talhaluxury.talhakhata.data.local.entity.MarketBillEntity
         CategoryEntity::class,
         BusinessSettingsEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -47,6 +47,7 @@ abstract class TalhaKhataDatabase : RoomDatabase() {
     companion object {
         fun create(context: Context): TalhaKhataDatabase =
             Room.databaseBuilder(context, TalhaKhataDatabase::class.java, "talha_khata.db")
+                .addMigrations(MIGRATION_1_2)
                 .addCallback(SeedCallback)
                 .build()
 

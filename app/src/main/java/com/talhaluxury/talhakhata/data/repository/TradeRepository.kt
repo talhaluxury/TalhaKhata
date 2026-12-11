@@ -10,6 +10,11 @@ import com.talhaluxury.talhakhata.domain.model.PaymentAccount
 import com.talhaluxury.talhakhata.domain.model.TradeDraft
 import com.talhaluxury.talhakhata.domain.model.TradeEntry
 import com.talhaluxury.talhakhata.domain.model.TradeType
+import com.talhaluxury.talhakhata.domain.rules.DuplicateCheck
+import com.talhaluxury.talhakhata.domain.rules.DuplicateDetector
+import com.talhaluxury.talhakhata.domain.rules.Payment
+import com.talhaluxury.talhakhata.domain.rules.PaymentChange
+import com.talhaluxury.talhakhata.domain.rules.PaymentPlan
 import com.talhaluxury.talhakhata.domain.validation.EntryValidator
 import java.time.LocalDate
 import java.time.LocalTime
@@ -29,11 +34,23 @@ abstract class TradeRepository(
     abstract fun observeTotalOn(date: LocalDate): Flow<Long>
     abstract fun observeOutstanding(): Flow<Long>
 
+    protected abstract suspend fun getAll(): List<TradeEntry>
     protected abstract suspend fun insert(id: String, draft: TradeDraft)
+    protected abstract suspend fun updateRow(id: String, draft: TradeDraft)
+    protected abstract suspend fun movementsFor(id: String): List<CashMovementEntity>
     protected abstract suspend fun detailsOf(id: String): EntryDetails?
     protected abstract suspend fun paidFor(id: String): Long
     protected abstract fun link(movement: CashMovementEntity, id: String): CashMovementEntity
     protected abstract suspend fun deleteRow(id: String)
+
+    /** One entry with its payments, for the edit form. */
+    suspend fun load(id: String): Pair<TradeEntry, List<Payment>>? {
+        val entry = getAll().firstOrNull { it.id == id } ?: return null
+        return entry to movementsFor(id).map { it.toPayment() }
+    }
+
+    suspend fun duplicateCheck(draft: TradeDraft, editingId: String? = null): DuplicateCheck =
+        DuplicateDetector.check(type, draft, getAll(), editingId)
 
     /** Saves the transaction and its immediate payment together, or neither. */
     suspend fun add(draft: TradeDraft): String {
@@ -41,6 +58,7 @@ abstract class TradeRepository(
         return db.withTransaction {
             val category = db.categoryDao().findById(draft.details.categoryId)
             require(category?.type == type.categoryType) { "Category does not belong to ${type.title}" }
+            refuseCertainDuplicate(draft, null)
             val id = UUID.randomUUID().toString()
             insert(id, draft)
             if (draft.paidNowPaisa > 0) {
@@ -56,6 +74,65 @@ abstract class TradeRepository(
             id
         }
     }
+
+    /** Changes an entry and keeps its cash book records consistent, all or nothing. */
+    open suspend fun update(id: String, draft: TradeDraft) {
+        // With several payments the paid amount is not edited here, so do not validate it.
+        val several = movementsFor(id).size > 1
+        val checked = if (several) draft.copy(paidNowPaisa = 0) else draft
+        EntryValidator.validate(type, checked)?.let { throw IllegalArgumentException(it) }
+        db.withTransaction {
+            val category = db.categoryDao().findById(draft.details.categoryId)
+            require(category?.type == type.categoryType) { "Category does not belong to ${type.title}" }
+            refuseCertainDuplicate(draft, id)
+            val old = requireNotNull(detailsOf(id)) { "This entry no longer exists" }
+            val movements = movementsFor(id)
+            // Stored times have no seconds; compare like with like.
+            val time = draft.details.time.withSecond(0).withNano(0)
+            val newDraft = draft.copy(details = draft.details.copy(time = time))
+            val change = PaymentPlan.forEdit(movements.map { it.toPayment() }, old, newDraft)
+
+            updateRow(id, newDraft)
+
+            val description = draft.details.description.trim()
+            val now = System.currentTimeMillis()
+            val dao = db.cashMovementDao()
+            movements.forEach {
+                dao.update(it.copy(core = it.core.copy(description = description, updatedAt = now)))
+            }
+            when (change) {
+                PaymentChange.Keep -> Unit
+                is PaymentChange.Delete -> dao.delete(change.id)
+                is PaymentChange.Insert -> change.payment.let {
+                    addMovement(id, it.amountPaisa, it.date, it.time, description, it.account)
+                }
+                is PaymentChange.Update -> {
+                    val payment = change.payment
+                    val current = movements.first { it.id == payment.id }
+                    dao.update(
+                        current.copy(
+                            core = current.core.copy(
+                                amountPaisa = payment.amountPaisa,
+                                date = payment.date,
+                                time = payment.time,
+                                description = description,
+                                updatedAt = now,
+                            ),
+                            account = payment.account,
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
+    private suspend fun refuseCertainDuplicate(draft: TradeDraft, editingId: String?) {
+        val duplicate = duplicateCheck(draft, editingId)
+        if (duplicate is DuplicateCheck.Block) throw IllegalArgumentException(duplicate.message)
+    }
+
+    private fun CashMovementEntity.toPayment() =
+        Payment(id, core.amountPaisa, core.date, core.time, account)
 
     /** A later payment against an unpaid or part-paid transaction. */
     suspend fun recordPayment(
@@ -74,7 +151,7 @@ abstract class TradeRepository(
     }
 
     /** Linked cash movements are removed by the database (ON DELETE CASCADE). */
-    suspend fun delete(id: String) = deleteRow(id)
+    open suspend fun delete(id: String) = deleteRow(id)
 
     private suspend fun addMovement(
         id: String,

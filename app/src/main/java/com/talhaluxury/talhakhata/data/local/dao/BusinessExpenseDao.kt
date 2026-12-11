@@ -24,13 +24,23 @@ interface BusinessExpenseDao {
 
     @Query(
         """
-        SELECT t.*, '' AS billNumber, c.name AS categoryName,
+        SELECT t.*, '' AS billNumber, '' AS imagePath, c.name AS categoryName,
             (SELECT COALESCE(SUM(m.amountPaisa), 0) FROM cash_movements m WHERE m.expenseId = t.id) AS paidPaisa
         FROM business_expenses t INNER JOIN categories c ON c.id = t.categoryId
         ORDER BY t.date DESC, t.time DESC, t.createdAt DESC
         """,
     )
     fun observeAll(): Flow<List<TradeRow>>
+
+    @Query(
+        """
+        SELECT t.*, '' AS billNumber, '' AS imagePath, c.name AS categoryName,
+            (SELECT COALESCE(SUM(m.amountPaisa), 0) FROM cash_movements m WHERE m.expenseId = t.id) AS paidPaisa
+        FROM business_expenses t INNER JOIN categories c ON c.id = t.categoryId
+        ORDER BY t.date DESC, t.time DESC, t.createdAt DESC
+        """,
+    )
+    suspend fun getAll(): List<TradeRow>
 
     @Query("SELECT COALESCE(SUM(amountPaisa), 0) FROM business_expenses WHERE date = :date")
     fun observeTotalOn(date: LocalDate): Flow<Long>

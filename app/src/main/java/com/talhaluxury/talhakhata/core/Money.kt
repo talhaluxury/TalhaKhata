@@ -21,6 +21,13 @@ object Money {
         return paisa.toLong()
     }
 
+    /** Plain number for putting back into an amount field, e.g. "2800" or "99.50". */
+    fun toInput(paisa: Long): String {
+        val rest = paisa % PAISA_PER_RUPEE
+        val rupees = (paisa / PAISA_PER_RUPEE).toString()
+        return if (rest == 0L) rupees else "$rupees.${rest.toString().padStart(2, '0')}"
+    }
+
     fun format(paisa: Long): String {
         val sign = if (paisa < 0) "-" else ""
         val value = abs(paisa)

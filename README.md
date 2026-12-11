@@ -3,14 +3,16 @@
 A free, offline accounting app for a small business in Pakistan. All amounts are in PKR.
 Kotlin, Jetpack Compose, Room, MVVM, Navigation Compose. No accounts, no API keys, no internet permission.
 
-## Phase 1 features
-- Daily sales, market bills and business expenses, each in its own table
-- Paid, part paid or udhaar, with later payments
-- Cash book (Cash, Bank, JazzCash/Easypaisa), opening balance, owner money
-- Dashboard with today's totals, balances and outstanding amounts
-- Categories and business settings
-
-Entries can be added and deleted. Editing comes in a later phase.
+## Features (Phase 3, version 0.3.0)
+- Sales, market bills and expenses: add, edit, delete, details, search and date filters
+- Paid / part paid / udhaar; editing keeps the cash book in step
+- Bill photos, and scanning of printed English bills (always check the values)
+- Duplicate protection: the same supplier, invoice number and date is refused; similar entries ask first
+- All-transactions history; cash book for owner money and opening balance
+- Dashboard: sales, purchases, expenses, cash received, cash paid, net cash movement
+- Daily, weekly, monthly and custom reports; CSV export
+- Backup and restore including bill photos (ZIP, not password protected)
+- Light / dark theme, categories, business settings
 
 ## Get the APK (GitHub Actions)
 1. Push this project to the `main` branch of your GitHub repository.
@@ -30,10 +32,11 @@ git config --global user.name "talhaluxury"
 git config --global user.email "YOUR_GITHUB_EMAIL"
 cd ~
 git clone https://github.com/talhaluxury/TalhaKhata.git
-unzip -o /sdcard/Download/TalhaKhata-phase1.zip
+unzip -o /sdcard/Download/TalhaKhata-phase3.zip
 cd TalhaKhata
+rm -rf app/src/main/java/com/talhaluxury/talhakhata/ui/more
 git add -A
-git commit -m "Phase 1: project foundation"
+git commit -m "Phase 3: editing, history, reports, CSV, bill photos"
 git branch -M main
 git push -u origin main
 ```
@@ -54,8 +57,7 @@ Open the folder, let Gradle sync, and press Run. Command line (JDK 17, Android S
   **Uninstalling the app erases its data**, so update by installing over it.
 - Keep the repository **private**: anyone with this key could sign an APK that installs as an update.
   Create a separate release key (never committed) before giving the app to others.
-- There is no in-app backup yet. Do not rely on it as your only books until backup is built.
-  Android's own backup may copy app data if the phone has it switched on.
+- Back up regularly from **Settings > Back up data** and keep a copy off the phone.
 
 ## Architecture
 ```
@@ -64,7 +66,9 @@ app/src/main/java/com/talhaluxury/talhakhata/
   domain/model/       plain Kotlin models and enums
   domain/validation/  business rules
   data/local/         Room database, entities, DAOs, seed categories
-  data/repository/    the only layer the ViewModels talk to
+  data/repository/    reads and writes for ViewModels
+  data/backup, scan, images, export, prefs   backup, bill OCR, photos, CSV file, theme
+  domain/report, rules, scan  totals, CSV, duplicate and payment rules, bill parsing (tested)
   di/AppContainer.kt  builds repositories
   ui/theme/           colours and spacing
   ui/navigation/      routes, bottom bar, NavHost
@@ -82,7 +86,9 @@ Flow: `Screen -> ViewModel -> Repository -> DAO -> Room`, with data returning as
    Each CI build uploads `room-schemas`; commit them to `app/schemas/` so migrations can be tested.
 6. Categories are archived, not deleted.
 
+## Database versions
+1: first release. 2: `market_bills.imagePath` and the Delivery category (`MIGRATION_1_2`).
+
 ## Not built yet
-Editing entries, search and date filters, reports, backup/restore and export, transfers between
-accounts, customer and supplier ledgers, stock and profit, app lock, Urdu strings
-(UI text is currently written inside the composables).
+PDF export, transfers between accounts, customer and supplier ledgers, stock and profit,
+app lock, Urdu strings.

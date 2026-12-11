@@ -25,6 +25,7 @@ object DefaultCategories {
         SeedCategory("exp-utilities", "Electricity and gas", CategoryType.EXPENSE),
         SeedCategory("exp-salaries", "Salaries", CategoryType.EXPENSE),
         SeedCategory("exp-transport", "Transport", CategoryType.EXPENSE),
+        SeedCategory("exp-delivery", "Delivery", CategoryType.EXPENSE),
         SeedCategory("exp-food", "Tea and food", CategoryType.EXPENSE),
         SeedCategory("exp-other", "Other expense", CategoryType.EXPENSE),
         SeedCategory(SALE_RECEIPT, "Sale receipts", CategoryType.CASH),

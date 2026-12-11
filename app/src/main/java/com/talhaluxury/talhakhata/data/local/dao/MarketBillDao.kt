@@ -32,6 +32,16 @@ interface MarketBillDao {
     )
     fun observeAll(): Flow<List<TradeRow>>
 
+    @Query(
+        """
+        SELECT t.*, c.name AS categoryName,
+            (SELECT COALESCE(SUM(m.amountPaisa), 0) FROM cash_movements m WHERE m.marketBillId = t.id) AS paidPaisa
+        FROM market_bills t INNER JOIN categories c ON c.id = t.categoryId
+        ORDER BY t.date DESC, t.time DESC, t.createdAt DESC
+        """,
+    )
+    suspend fun getAll(): List<TradeRow>
+
     @Query("SELECT COALESCE(SUM(amountPaisa), 0) FROM market_bills WHERE date = :date")
     fun observeTotalOn(date: LocalDate): Flow<Long>
 

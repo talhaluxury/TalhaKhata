@@ -1,10 +1,15 @@
 package com.talhaluxury.talhakhata.ui.navigation
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -28,7 +33,14 @@ import com.talhaluxury.talhakhata.ui.categories.CategoriesScreen
 import com.talhaluxury.talhakhata.ui.categories.CategoriesViewModel
 import com.talhaluxury.talhakhata.ui.dashboard.DashboardScreen
 import com.talhaluxury.talhakhata.ui.dashboard.DashboardViewModel
-import com.talhaluxury.talhakhata.ui.more.MoreScreen
+import com.talhaluxury.talhakhata.ui.details.DetailsScreen
+import com.talhaluxury.talhakhata.ui.details.DetailsViewModel
+import com.talhaluxury.talhakhata.ui.history.HistoryScreen
+import com.talhaluxury.talhakhata.ui.history.HistoryViewModel
+import com.talhaluxury.talhakhata.ui.reports.ReportsScreen
+import com.talhaluxury.talhakhata.ui.reports.ReportsViewModel
+import com.talhaluxury.talhakhata.ui.trade.BillScanActions
+import com.talhaluxury.talhakhata.ui.trade.BillScanViewModel
 import com.talhaluxury.talhakhata.ui.settings.SettingsScreen
 import com.talhaluxury.talhakhata.ui.settings.SettingsViewModel
 import com.talhaluxury.talhakhata.ui.trade.TradeFormScreen
@@ -45,20 +57,32 @@ fun TalhaKhataNavHost(container: AppContainer) {
     // The route pattern is the concrete string because one destination is registered per type.
     val showBottomBar = TopDestination.entries.any { it.route == currentRoute }
 
+    fun openTab(route: String) {
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+    fun open(route: String) {
+        navController.navigate(route) { launchSingleTop = true }
+    }
+    fun close(route: String) {
+        navController.popBackStack(route, inclusive = true)
+    }
+    /** Sales and bills are bottom tabs; expenses opens on top of the current screen. */
+    fun openList(type: TradeType) {
+        if (type == TradeType.EXPENSE) open(Routes.list(type)) else openTab(Routes.list(type))
+    }
+
     Scaffold(
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                     TopDestination.entries.forEach { destination ->
                         NavigationBarItem(
                             selected = currentRoute == destination.route,
-                            onClick = {
-                                navController.navigate(destination.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
+                            onClick = { openTab(destination.route) },
                             icon = { Icon(destination.icon, contentDescription = null) },
                             label = { Text(destination.label, maxLines = 1) },
                         )
@@ -68,45 +92,141 @@ fun TalhaKhataNavHost(container: AppContainer) {
         },
     ) { padding ->
         // Each screen draws its own top bar, so only the bottom inset is applied here.
-        val bottom = Modifier.padding(bottom = padding.calculateBottomPadding())
+        val bottom = PaddingValues(bottom = padding.calculateBottomPadding())
         NavHost(
             navController = navController,
             startDestination = Routes.HOME,
-            modifier = bottom.consumeWindowInsets(
-                PaddingValues(bottom = padding.calculateBottomPadding()),
-            ),
+            modifier = Modifier.padding(bottom).consumeWindowInsets(bottom),
+            enterTransition = { fadeIn(tween(260)) + slideInVertically(tween(260)) { it / 30 } },
+            exitTransition = { fadeOut(tween(160)) },
+            popEnterTransition = { fadeIn(tween(260)) },
+            popExitTransition = { fadeOut(tween(160)) },
         ) {
             composable(Routes.HOME) {
                 DashboardScreen(
-                    viewModel(factory = viewModelFactory {
-                        initializer { DashboardViewModel(container.dashboard, container.settings) }
+                    viewModel = viewModel(factory = viewModelFactory {
+                        initializer {
+                            DashboardViewModel(
+                                container.dashboard, container.settings, container.sales,
+                                container.marketBills, container.expenses, container.cash,
+                            )
+                        }
                     }),
+                    onOpen = { openList(it) },
+                    onAdd = { open(Routes.form(it)) },
+                    onCash = { open(Routes.CASH) },
+                    onReports = { openTab(Routes.REPORTS) },
+                    onHistory = { open(Routes.HISTORY) },
+                    onDetails = { type, id -> open(Routes.details(type, id)) },
                 )
             }
             TradeType.entries.forEach { type ->
                 composable(Routes.list(type)) {
-                    TradeListScreen(
-                        viewModel = viewModel(factory = viewModelFactory {
-                            initializer { TradeListViewModel(container.trade(type)) }
-                        }),
-                        onAdd = { navController.navigate(Routes.form(type)) { launchSingleTop = true } },
-                    )
+                    val listViewModel: TradeListViewModel = viewModel(factory = viewModelFactory {
+                        initializer { TradeListViewModel(container.trade(type)) }
+                    })
+                    val onAdd = { open(Routes.form(type)) }
+                    val onDetails = { id: String -> open(Routes.details(type, id)) }
+                    val onEdit = { id: String -> open(Routes.edit(type, id)) }
+                    if (type == TradeType.MARKET_BILL) {
+                        val scanViewModel: BillScanViewModel = viewModel(factory = viewModelFactory {
+                            initializer { BillScanViewModel(container.billScanner, container.scanHandoff) }
+                        })
+                        TradeListScreen(
+                            listViewModel, onAdd, onDetails, onEdit,
+                            header = { BillScanActions(scanViewModel, onAdd) },
+                        )
+                    } else {
+                        TradeListScreen(
+                            viewModel = listViewModel,
+                            onAdd = onAdd,
+                            onDetails = onDetails,
+                            onEdit = onEdit,
+                            onBack = if (type == TradeType.EXPENSE) {
+                                { close(Routes.list(type)) }
+                            } else {
+                                null
+                            },
+                        )
+                    }
                 }
                 composable(Routes.form(type)) {
                     TradeFormScreen(
                         viewModel = viewModel(factory = viewModelFactory {
-                            initializer { TradeFormViewModel(container.trade(type), container.categories) }
+                            initializer {
+                                TradeFormViewModel(
+                                    repository = container.trade(type),
+                                    categories = container.categories,
+                                    images = container.images,
+                                    scanned = if (type == TradeType.MARKET_BILL) container.scanHandoff.take() else null,
+                                )
+                            }
                         }),
-                        // Pop only if the form is still on top, so a double tap cannot pop two screens.
-                        onDone = { navController.popBackStack(Routes.form(type), inclusive = true) },
+                        images = container.images,
+                        // Pops only this route, so a double tap cannot pop two screens.
+                        onDone = { close(Routes.form(type)) },
+                    )
+                }
+                composable(Routes.editPattern(type)) { entry ->
+                    val id = entry.arguments?.getString("id").orEmpty()
+                    TradeFormScreen(
+                        viewModel = viewModel(factory = viewModelFactory {
+                            initializer {
+                                TradeFormViewModel(container.trade(type), container.categories, container.images, id)
+                            }
+                        }),
+                        images = container.images,
+                        onDone = { close(Routes.editPattern(type)) },
+                    )
+                }
+                composable(Routes.detailsPattern(type)) { entry ->
+                    val id = entry.arguments?.getString("id").orEmpty()
+                    DetailsScreen(
+                        viewModel = viewModel(factory = viewModelFactory {
+                            initializer { DetailsViewModel(container.trade(type), container.cash, id) }
+                        }),
+                        images = container.images,
+                        onEdit = { open(Routes.edit(type, id)) },
+                        onBack = { close(Routes.detailsPattern(type)) },
                     )
                 }
             }
-            composable(Routes.MORE) {
-                MoreScreen(
-                    onCash = { navController.navigate(Routes.CASH) { launchSingleTop = true } },
-                    onCategories = { navController.navigate(Routes.CATEGORIES) { launchSingleTop = true } },
-                    onSettings = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } },
+            composable(Routes.REPORTS) {
+                ReportsScreen(
+                    viewModel = viewModel(factory = viewModelFactory {
+                        initializer {
+                            ReportsViewModel(
+                                container.sales, container.marketBills, container.expenses,
+                                container.cash, container.fileWriter,
+                            )
+                        }
+                    }),
+                    onDetails = { type, id -> open(Routes.details(type, id)) },
+                )
+            }
+            composable(Routes.HISTORY) {
+                HistoryScreen(
+                    viewModel = viewModel(factory = viewModelFactory {
+                        initializer {
+                            HistoryViewModel(container.sales, container.marketBills, container.expenses, container.cash)
+                        }
+                    }),
+                    cashViewModel = viewModel(factory = viewModelFactory {
+                        initializer { CashViewModel(container.cash, container.categories) }
+                    }),
+                    onDetails = { type, id -> open(Routes.details(type, id)) },
+                    onBack = { close(Routes.HISTORY) },
+                )
+            }
+            composable(Routes.SETTINGS) {
+                SettingsScreen(
+                    viewModel = viewModel(factory = viewModelFactory {
+                        initializer { SettingsViewModel(container.settings, container.theme, container.backup) }
+                    }),
+                    onExpenses = { open(Routes.list(TradeType.EXPENSE)) },
+                    onCash = { open(Routes.CASH) },
+                    onCategories = { open(Routes.CATEGORIES) },
+                    onHistory = { open(Routes.HISTORY) },
                 )
             }
             composable(Routes.CASH) {
@@ -114,7 +234,7 @@ fun TalhaKhataNavHost(container: AppContainer) {
                     viewModel = viewModel(factory = viewModelFactory {
                         initializer { CashViewModel(container.cash, container.categories) }
                     }),
-                    onBack = { navController.popBackStack(Routes.CASH, inclusive = true) },
+                    onBack = { close(Routes.CASH) },
                 )
             }
             composable(Routes.CATEGORIES) {
@@ -122,15 +242,7 @@ fun TalhaKhataNavHost(container: AppContainer) {
                     viewModel = viewModel(factory = viewModelFactory {
                         initializer { CategoriesViewModel(container.categories) }
                     }),
-                    onBack = { navController.popBackStack(Routes.CATEGORIES, inclusive = true) },
-                )
-            }
-            composable(Routes.SETTINGS) {
-                SettingsScreen(
-                    viewModel = viewModel(factory = viewModelFactory {
-                        initializer { SettingsViewModel(container.settings) }
-                    }),
-                    onBack = { navController.popBackStack(Routes.SETTINGS, inclusive = true) },
+                    onBack = { close(Routes.CATEGORIES) },
                 )
             }
         }

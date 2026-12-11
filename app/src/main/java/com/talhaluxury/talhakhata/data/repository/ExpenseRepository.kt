@@ -24,6 +24,20 @@ class ExpenseRepository(private val database: TalhaKhataDatabase) :
 
     override fun observeOutstanding(): Flow<Long> = dao.observeOutstanding()
 
+    override suspend fun getAll(): List<TradeEntry> = dao.getAll().map { it.toEntry() }
+
+    override suspend fun movementsFor(id: String) = database.cashMovementDao().paymentsForExpense(id)
+
+    override suspend fun updateRow(id: String, draft: TradeDraft) {
+        val existing = requireNotNull(dao.findById(id)) { "This entry no longer exists" }
+        dao.update(
+            existing.copy(
+                core = draft.details.toCore().copy(createdAt = existing.core.createdAt),
+                partyName = draft.partyName.trim(),
+            ),
+        )
+    }
+
     override suspend fun insert(id: String, draft: TradeDraft) {
         dao.insert(
             BusinessExpenseEntity(

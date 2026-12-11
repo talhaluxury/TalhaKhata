@@ -75,6 +75,9 @@ fun CashScreen(viewModel: CashViewModel, onBack: () -> Unit) {
                 EntryCard(details.description, sign + Money.format(details.amountPaisa), subtitle, details.notes) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Spacer(Modifier.weight(1f))
+                        if (entry.kind.isManual) {
+                            TextButton(onClick = { viewModel.openEdit(entry) }) { Text("Edit") }
+                        }
                         IconButton(onClick = { toDelete = entry }) {
                             Icon(Icons.Filled.Delete, contentDescription = "Delete")
                         }
@@ -105,11 +108,11 @@ fun CashScreen(viewModel: CashViewModel, onBack: () -> Unit) {
 }
 
 @Composable
-private fun CashFormDialog(state: CashFormState, viewModel: CashViewModel) {
+internal fun CashFormDialog(state: CashFormState, viewModel: CashViewModel) {
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     AlertDialog(
         onDismissRequest = viewModel::closeForm,
-        title = { Text("Money in or out") },
+        title = { Text(if (state.editingId == null) "Money in or out" else "Edit money movement") },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
@@ -138,6 +141,7 @@ private fun CashFormDialog(state: CashFormState, viewModel: CashViewModel) {
                 }
                 TextEntryField("Notes (optional)", state.notes, { v -> viewModel.edit { it.copy(notes = v) } })
                 state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                state.duplicateWarning?.let { Text("$it Press Save again to keep both.", color = MaterialTheme.colorScheme.error) }
             }
         },
         confirmButton = { TextButton(onClick = viewModel::save, enabled = !state.saving) { Text("Save") } },

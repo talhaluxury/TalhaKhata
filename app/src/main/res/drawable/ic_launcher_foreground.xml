@@ -4,7 +4,7 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:fillColor="#F7F5F0" android:pathData="M36,30h36a4,4 0,0 1,4 4v40a4,4 0,0 1,-4 4H36a4,4 0,0 1,-4 -4V34a4,4 0,0 1,4 -4z" />
-    <path android:fillColor="#C9A227" android:pathData="M40,30h5v48h-5z" />
-    <path android:fillColor="#0F4C45" android:pathData="M51,43h18v4H51zM51,52h18v4H51zM51,61h11v4H51z" />
+    <!-- Open book with rising bars -->
+    <path android:fillColor="#FFFFFF" android:pathData="M28,64 Q42,62 54,74 Q66,62 80,64 L80,71 Q66,69 54,81 Q42,69 28,71 Z" />
+    <path android:fillColor="#34D399" android:pathData="M38,48h7v14h-7z M50,40h7v26h-7z M62,32h7v30h-7z" />
 </vector>
