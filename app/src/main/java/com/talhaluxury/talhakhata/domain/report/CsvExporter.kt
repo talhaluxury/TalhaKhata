@@ -1,8 +1,13 @@
 package com.talhaluxury.talhakhata.domain.report
 
+import com.talhaluxury.talhakhata.domain.model.CashEntry
 import com.talhaluxury.talhakhata.domain.model.TradeEntry
 import com.talhaluxury.talhakhata.domain.model.TradeType
+import java.time.LocalDate
+import java.time.LocalTime
 import kotlin.math.abs
+
+private data class CsvLine(val date: LocalDate, val time: LocalTime, val cells: List<String>)
 
 /** Plain CSV that opens in Excel and Google Sheets. Amounts are exact decimals in PKR. */
 object CsvExporter {
@@ -44,6 +49,49 @@ object CsvExporter {
                 amount(it.paidPaisa), amount(it.outstandingPaisa), cell(it.details.notes),
             )
         }
+        return lines(listOf(header) + rows)
+    }
+
+    private fun tradeLine(label: String, e: TradeEntry) = CsvLine(
+        e.details.date,
+        e.details.time,
+        listOf(
+            label, e.details.date.toString(), e.details.time.toString(), cell(e.partyName), cell(e.billNumber),
+            cell(e.details.description), cell(e.categoryName), amount(e.details.amountPaisa),
+            amount(e.paidPaisa), amount(e.outstandingPaisa), cell(e.details.notes),
+        ),
+    )
+
+    private fun cashLine(e: CashEntry) = CsvLine(
+        e.details.date,
+        e.details.time,
+        listOf(
+            e.kind.title, e.details.date.toString(), e.details.time.toString(), "", "",
+            cell(e.details.description), cell(e.categoryName), amount(e.details.amountPaisa),
+            "", "", cell(e.details.notes),
+        ),
+    )
+
+    /**
+     * Every sale, market bill, expense and manual cash movement in one file, oldest first.
+     * Payments of a sale, bill or expense are not listed again: they are the "Paid" column of
+     * their transaction, so nothing is counted twice.
+     */
+    fun allTransactions(
+        sales: List<TradeEntry>,
+        bills: List<TradeEntry>,
+        expenses: List<TradeEntry>,
+        cash: List<CashEntry>,
+    ): String {
+        val header = listOf(
+            "Type", "Date", "Time", "Party", "Invoice number", "Description", "Category",
+            "Amount (PKR)", "Paid (PKR)", "Outstanding (PKR)", "Notes",
+        )
+        val records = sales.map { tradeLine("Sale", it) } +
+            bills.map { tradeLine("Market bill", it) } +
+            expenses.map { tradeLine("Expense", it) } +
+            cash.filter { it.kind.isManual }.map { cashLine(it) }
+        val rows = records.sortedWith(compareBy<CsvLine> { it.date }.thenBy { it.time }).map { it.cells }
         return lines(listOf(header) + rows)
     }
 

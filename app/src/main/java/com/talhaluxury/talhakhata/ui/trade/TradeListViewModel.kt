@@ -13,6 +13,7 @@ import com.talhaluxury.talhakhata.domain.report.ReportBuilder
 import com.talhaluxury.talhakhata.domain.report.Search
 import java.time.LocalDate
 import java.time.LocalTime
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
@@ -77,7 +78,15 @@ class TradeListViewModel(private val repository: TradeRepository) : ViewModel() 
     fun setQuery(value: String) = filter.update { it.copy(query = value) }
 
     fun delete(id: String) {
-        viewModelScope.launch { repository.delete(id) }
+        viewModelScope.launch {
+            try {
+                repository.delete(id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _error.value = "The ${type.singular} could not be deleted. Nothing was changed."
+            }
+        }
     }
 
     fun pay(id: String, amountText: String, account: PaymentAccount) {
@@ -89,8 +98,12 @@ class TradeListViewModel(private val repository: TradeRepository) : ViewModel() 
         viewModelScope.launch {
             try {
                 repository.recordPayment(id, amount, account, LocalDate.now(), LocalTime.now())
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: IllegalArgumentException) {
                 _error.value = e.message
+            } catch (e: Exception) {
+                _error.value = "The payment could not be saved. Nothing was changed."
             }
         }
     }

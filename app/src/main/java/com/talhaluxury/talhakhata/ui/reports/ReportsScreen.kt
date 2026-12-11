@@ -119,6 +119,9 @@ fun ReportsScreen(viewModel: ReportsViewModel, onDetails: (TradeType, String) ->
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
         if (uri != null) viewModel.export(uri)
     }
+    val exportAll = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri != null) viewModel.exportAll(uri)
+    }
 
     ScreenScaffold(title = "Reports") { padding ->
         CenteredContent(Modifier.fillMaxSize().padding(padding)) {
@@ -163,6 +166,11 @@ fun ReportsScreen(viewModel: ReportsViewModel, onDetails: (TradeType, String) ->
                 item {
                     OutlinedButton(onClick = { export.launch(viewModel.fileName()) }, modifier = Modifier.fillMaxWidth()) {
                         Text("Export ${kind.title.lowercase()} as CSV")
+                    }
+                }
+                item {
+                    OutlinedButton(onClick = { exportAll.launch(viewModel.allFileName()) }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Export all transactions as CSV")
                     }
                 }
 

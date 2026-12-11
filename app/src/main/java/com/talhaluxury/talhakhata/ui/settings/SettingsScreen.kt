@@ -18,6 +18,7 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -62,6 +63,7 @@ fun SettingsScreen(
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val settings = state.settings
     var confirmRestore by rememberSaveable { mutableStateOf(false) }
+    var confirmUndo by rememberSaveable { mutableStateOf(false) }
 
     val backup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri != null) viewModel.backup(uri)
@@ -117,6 +119,11 @@ fun SettingsScreen(
                         SettingRow(Icons.Rounded.UploadFile, "Restore backup", "Replace all records from a file") {
                             if (!state.busy) confirmRestore = true
                         }
+                        if (state.canUndoRestore) {
+                            SettingRow(Icons.Rounded.Refresh, "Undo last restore", "Put back the data from before the last restore") {
+                                if (!state.busy) confirmUndo = true
+                            }
+                        }
                     }
                 }
                 Text(
@@ -133,13 +140,27 @@ fun SettingsScreen(
         ConfirmDialog(
             title = "Restore a backup?",
             message = "All records now in the app will be replaced by the records in the file. " +
-                "Make a backup first if you want to keep them.",
+                "The file is checked first, and a safety copy of your current data is kept inside the app " +
+                "so that you can undo. A backup file saved outside the phone is still the safest copy.",
             confirmLabel = "Choose file",
             onConfirm = {
                 confirmRestore = false
                 restore.launch(arrayOf("*/*"))
             },
             onDismiss = { confirmRestore = false },
+        )
+    }
+
+    if (confirmUndo) {
+        ConfirmDialog(
+            title = "Undo the last restore?",
+            message = "The records now in the app will be replaced by the data that was here just before the last restore.",
+            confirmLabel = "Undo restore",
+            onConfirm = {
+                confirmUndo = false
+                viewModel.undoRestore()
+            },
+            onDismiss = { confirmUndo = false },
         )
     }
 

@@ -21,6 +21,8 @@ data class SettingsUiState(
     val saved: Boolean = false,
     val busy: Boolean = false,
     val message: String? = null,
+    /** True when the data from just before the last restore is still kept inside the app. */
+    val canUndoRestore: Boolean = false,
 )
 
 class SettingsViewModel(
@@ -35,6 +37,7 @@ class SettingsViewModel(
 
     init {
         reload()
+        _state.update { it.copy(canUndoRestore = backupManager.hasSafetyCopy()) }
     }
 
     private fun reload() {
@@ -50,8 +53,14 @@ class SettingsViewModel(
 
     fun save() {
         viewModelScope.launch {
-            repository.save(_state.value.settings)
-            _state.update { it.copy(saved = true) }
+            try {
+                repository.save(_state.value.settings)
+                _state.update { it.copy(saved = true) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(message = "The business details could not be saved.") }
+            }
         }
     }
 
@@ -59,8 +68,17 @@ class SettingsViewModel(
 
     fun backup(uri: Uri) = runFileTask("Backup saved", "Backup failed") { backupManager.export(uri) }
 
-    fun restore(uri: Uri) = runFileTask("Data restored", "Restore failed. Your data was not changed") {
+    fun restore(uri: Uri) = runFileTask(
+        "Data restored. If this was a mistake, use \"Undo last restore\" in Settings.",
+        "Restore failed",
+    ) {
         backupManager.restore(uri)
+        reload()
+    }
+
+    /** Puts back the data that was in the app just before the last restore. */
+    fun undoRestore() = runFileTask("Your earlier data was put back.", "Could not go back") {
+        backupManager.restoreSafetyCopy()
         reload()
     }
 
@@ -78,7 +96,7 @@ class SettingsViewModel(
             } catch (e: Exception) {
                 "$failure. ${e.message.orEmpty()}"
             }
-            _state.update { it.copy(busy = false, message = message) }
+            _state.update { it.copy(busy = false, message = message, canUndoRestore = backupManager.hasSafetyCopy()) }
         }
     }
 }

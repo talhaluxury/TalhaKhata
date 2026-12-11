@@ -17,6 +17,7 @@ import com.talhaluxury.talhakhata.domain.rules.DuplicateDetector
 import com.talhaluxury.talhakhata.domain.validation.EntryValidator
 import java.time.LocalDate
 import java.time.LocalTime
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
@@ -106,8 +107,12 @@ class CashViewModel(private val cash: CashRepository, categories: CategoryReposi
                     if (form.editingId == null) cash.addManual(draft) else cash.updateManual(form.editingId, draft)
                     _form.value = null
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: IllegalArgumentException) {
                 _form.update { it?.copy(saving = false, error = e.message) }
+            } catch (e: Exception) {
+                _form.update { it?.copy(saving = false, error = "The money movement could not be saved. Nothing was changed.") }
             }
         }
     }

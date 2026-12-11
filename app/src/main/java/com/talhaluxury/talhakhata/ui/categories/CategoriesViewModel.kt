@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.talhaluxury.talhakhata.data.repository.CategoryRepository
 import com.talhaluxury.talhakhata.domain.model.CategoryType
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,8 +24,12 @@ class CategoriesViewModel(private val repository: CategoryRepository) : ViewMode
                 repository.add(type, name)
                 _error.value = null
                 onAdded()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: IllegalArgumentException) {
                 _error.value = e.message
+            } catch (e: Exception) {
+                _error.value = "The category could not be saved."
             }
         }
     }

@@ -83,7 +83,13 @@ class TradeFormViewModel(
 
     private fun load(id: String) {
         viewModelScope.launch {
-            val found = repository.load(id)
+            val found = try {
+                repository.load(id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
             if (found == null) {
                 _state.update { it.copy(loading = false, saved = true) }
                 return@launch
@@ -176,8 +182,13 @@ class TradeFormViewModel(
                     savedImage = draft.imagePath
                     _state.update { it.copy(saving = false, saved = true) }
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: IllegalArgumentException) {
                 _state.update { it.copy(saving = false, error = e.message) }
+            } catch (e: Exception) {
+                // Anything unexpected must not crash the app or leave the Save button stuck.
+                _state.update { it.copy(saving = false, error = "The ${type.singular} could not be saved. Nothing was changed.") }
             }
         }
     }

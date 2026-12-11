@@ -56,10 +56,10 @@ data class ReportsState(
 )
 
 class ReportsViewModel(
-    sales: TradeRepository,
-    bills: TradeRepository,
-    expenses: TradeRepository,
-    cash: CashRepository,
+    private val sales: TradeRepository,
+    private val bills: TradeRepository,
+    private val expenses: TradeRepository,
+    private val cash: CashRepository,
     private val writer: TextFileWriter,
 ) : ViewModel() {
     private val selection = MutableStateFlow(ReportSelection())
@@ -109,6 +109,28 @@ class ReportsViewModel(
                 } else {
                     CsvExporter.trades(type, current.entries)
                 }
+                writer.write(uri, csv)
+                "CSV saved"
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                "Export failed. ${e.message.orEmpty()}"
+            }
+        }
+    }
+
+    fun allFileName(): String = "talha-khata-all-transactions-${LocalDate.now()}.csv"
+
+    /** Every record in one CSV file, whatever the report on screen is showing. */
+    fun exportAll(uri: Uri) {
+        viewModelScope.launch {
+            _message.value = try {
+                val csv = CsvExporter.allTransactions(
+                    sales.observeAll().first(),
+                    bills.observeAll().first(),
+                    expenses.observeAll().first(),
+                    cash.observeAll().first(),
+                )
                 writer.write(uri, csv)
                 "CSV saved"
             } catch (e: CancellationException) {
