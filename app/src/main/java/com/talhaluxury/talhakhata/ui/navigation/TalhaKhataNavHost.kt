@@ -40,7 +40,7 @@ import com.talhaluxury.talhakhata.ui.history.HistoryViewModel
 import com.talhaluxury.talhakhata.ui.reports.ReportsScreen
 import com.talhaluxury.talhakhata.ui.reports.ReportsViewModel
 import com.talhaluxury.talhakhata.ui.trade.BillCameraScreen
-import com.talhaluxury.talhakhata.ui.trade.BillCameraViewModel
+import com.talhaluxury.talhakhata.ui.trade.BillScanViewModel
 import com.talhaluxury.talhakhata.ui.trade.BillScanButtons
 import com.talhaluxury.talhakhata.ui.trade.ScanReviewScreen
 import com.talhaluxury.talhakhata.ui.trade.ScanReviewViewModel
@@ -193,7 +193,7 @@ fun TalhaKhataNavHost(container: AppContainer) {
             composable(Routes.SCAN_CAMERA) {
                 BillCameraScreen(
                     viewModel = viewModel(factory = viewModelFactory {
-                        initializer { BillCameraViewModel(container.billScanner, container.images, container.scanHandoff) }
+                        initializer { BillScanViewModel(container.billScanner, container.images, container.scanHandoff) }
                     }),
                     onReview = { open(Routes.SCAN_REVIEW) },
                     onBack = { close(Routes.SCAN_CAMERA) },

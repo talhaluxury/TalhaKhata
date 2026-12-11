@@ -77,7 +77,7 @@ private val ScanBackdrop = Color(0xFF020A14)
  */
 @Composable
 fun BillCameraScreen(
-    viewModel: BillCameraViewModel,
+    viewModel: BillScanViewModel,
     onReview: () -> Unit,
     onBack: () -> Unit,
 ) {
