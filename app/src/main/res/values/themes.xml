@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.TalhaKhata" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- Matches the splash screen, so there is no white flash on start. -->
+        <item name="android:windowBackground">@color/ic_launcher_background</item>
+    </style>
+</resources>
