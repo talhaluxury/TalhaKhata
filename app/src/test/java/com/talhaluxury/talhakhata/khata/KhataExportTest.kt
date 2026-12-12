@@ -119,7 +119,7 @@ class KhataExportTest {
     private fun sampleSnapshot(): KhataSnapshot = KhataSnapshot(
         suppliers = listOf(SupplierEntity("s1", "Ali Traders", "0300", "", 0, "", 1)),
         bills = listOf(PurchaseBillEntity("b1", "s1", day(1), "A-7", "", "", rs(1_000), rs(400), PayMethod.CASH, 1)),
-        billItems = listOf(PurchaseItemEntity("i1", "b1", 0, "Suit A", 10, rs(100), rs(1_000))),
+        billItems = listOf(PurchaseItemEntity("i1", "b1", "Suit A", 10, rs(100), rs(1_000))),
         supplierPayments = listOf(SupplierPaymentEntity("p1", "s1", day(5), rs(200), PayMethod.BANK, "", "", 2)),
         sales = listOf(SaleEntity("x1", null, "Walk-in", day(6), SaleType.CASH, "", rs(300), rs(300), PayMethod.CASH, 3)),
         saleItems = listOf(SaleItemEntity("si1", "x1", 0, "Suit A", 2, rs(150), rs(300))),
