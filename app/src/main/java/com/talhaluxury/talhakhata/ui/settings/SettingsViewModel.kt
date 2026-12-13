@@ -1,6 +1,8 @@
 package com.talhaluxury.talhakhata.ui.settings
 
 import android.net.Uri
+import java.io.File
+import java.time.LocalDate
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.talhaluxury.talhakhata.data.backup.BackupManager
@@ -23,6 +25,10 @@ data class SettingsUiState(
     val message: String? = null,
     /** True when the data from just before the last restore is still kept inside the app. */
     val canUndoRestore: Boolean = false,
+    /** Name of the folder chosen for the daily automatic backup, or null if none. */
+    val backupFolder: String? = null,
+    /** Milliseconds of the last backup; 0 if none was ever made. */
+    val lastBackupAt: Long = 0L,
 )
 
 class SettingsViewModel(
@@ -37,7 +43,13 @@ class SettingsViewModel(
 
     init {
         reload()
-        _state.update { it.copy(canUndoRestore = backupManager.hasSafetyCopy()) }
+        _state.update {
+            it.copy(
+                canUndoRestore = backupManager.hasSafetyCopy(),
+                backupFolder = backupManager.folderLabel(),
+                lastBackupAt = backupManager.lastBackupAt(),
+            )
+        }
     }
 
     private fun reload() {
@@ -82,6 +94,43 @@ class SettingsViewModel(
         reload()
     }
 
+    /** The owner picked a folder: remember it and make the first backup there right away. */
+    fun chooseBackupFolder(uri: Uri) {
+        backupManager.chooseFolder(uri)
+        runFileTask("The folder is saved and the first backup is done. A new backup is made every day.", "The folder was saved, but the backup failed") {
+            backupManager.backupToFolder(uri, LocalDate.now())
+        }
+    }
+
+    fun backupToFolderNow() {
+        val folder = backupManager.backupFolder() ?: return
+        runFileTask("Backup saved in your folder.", "Backup failed") { backupManager.backupToFolder(folder, LocalDate.now()) }
+    }
+
+    fun stopFolderBackup() {
+        backupManager.stopFolderBackup()
+        _state.update { it.copy(backupFolder = null, message = "Automatic backup is off.") }
+    }
+
+    fun showMessage(text: String) = _state.update { it.copy(message = text) }
+
+    /** Makes a backup file and hands it to [onReady], which opens the share sheet. */
+    fun share(onReady: (File) -> Unit) {
+        if (_state.value.busy) return
+        _state.update { it.copy(busy = true) }
+        viewModelScope.launch {
+            try {
+                val file = backupManager.exportForSharing(LocalDate.now())
+                _state.update { it.copy(busy = false, lastBackupAt = backupManager.lastBackupAt()) }
+                onReady(file)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(busy = false, message = "The backup could not be prepared. ${e.message.orEmpty()}") }
+            }
+        }
+    }
+
     fun clearMessage() = _state.update { it.copy(message = null) }
 
     private fun runFileTask(success: String, failure: String, task: suspend () -> Unit) {
@@ -96,7 +145,15 @@ class SettingsViewModel(
             } catch (e: Exception) {
                 "$failure. ${e.message.orEmpty()}"
             }
-            _state.update { it.copy(busy = false, message = message, canUndoRestore = backupManager.hasSafetyCopy()) }
+            _state.update {
+                it.copy(
+                    busy = false,
+                    message = message,
+                    canUndoRestore = backupManager.hasSafetyCopy(),
+                    backupFolder = backupManager.folderLabel(),
+                    lastBackupAt = backupManager.lastBackupAt(),
+                )
+            }
         }
     }
 }

@@ -6,6 +6,7 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteException
 import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.room.withTransaction
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.talhaluxury.talhakhata.data.images.ImageStore
@@ -18,6 +19,7 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.time.LocalDate
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -43,10 +45,99 @@ class BackupManager(
     private val context: Context,
     private val images: ImageStore,
 ) {
+    private val prefs = BackupPrefs(context)
+
     suspend fun export(uri: Uri) = withContext(Dispatchers.IO) {
         val json = snapshotJson()
         val stream = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("Cannot write this file")
         writeZip(stream, json)
+        prefs.lastBackupAt = System.currentTimeMillis()
+    }
+
+    // ---- backup folder, daily backup and sharing -----------------------------------------------
+
+    fun backupFolder(): Uri? = prefs.folderUri?.let { Uri.parse(it) }
+
+    fun lastBackupAt(): Long = prefs.lastBackupAt
+
+    /** A readable name of the chosen folder, for the Settings screen. */
+    fun folderLabel(): String? {
+        val folder = backupFolder() ?: return null
+        return try {
+            DocumentsContract.getTreeDocumentId(folder).substringAfter(':').ifBlank { "Phone storage" }
+        } catch (e: Exception) {
+            "Chosen folder"
+        }
+    }
+
+    fun chooseFolder(uri: Uri) {
+        prefs.folderUri = uri.toString()
+    }
+
+    fun stopFolderBackup() {
+        prefs.folderUri = null
+    }
+
+    /** Writes today's backup into the owner's folder and keeps the newest few. Returns the new file. */
+    suspend fun backupToFolder(tree: Uri, day: LocalDate): Uri = withContext(Dispatchers.IO) {
+        val resolver = context.contentResolver
+        val rootId = DocumentsContract.getTreeDocumentId(tree)
+        val parent = DocumentsContract.buildDocumentUriUsingTree(tree, rootId)
+        val name = "$FOLDER_PREFIX$day.zip"
+        // A backup made earlier today is replaced.
+        listFolderBackups(tree, rootId).filter { it.second == name }.forEach { runCatching { DocumentsContract.deleteDocument(resolver, it.first) } }
+        val file = DocumentsContract.createDocument(resolver, parent, "application/zip", name)
+            ?: throw IOException("A backup file could not be created in that folder")
+        try {
+            export(file)
+        } catch (e: Exception) {
+            runCatching { DocumentsContract.deleteDocument(resolver, file) }
+            throw e
+        }
+        listFolderBackups(tree, rootId).sortedBy { it.second }.dropLast(KEEP_FOLDER_BACKUPS)
+            .forEach { runCatching { DocumentsContract.deleteDocument(resolver, it.first) } }
+        file
+    }
+
+    private fun listFolderBackups(tree: Uri, rootId: String): List<Pair<Uri, String>> {
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, rootId)
+        val found = ArrayList<Pair<Uri, String>>()
+        val columns = arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+        context.contentResolver.query(children, columns, null, null, null)?.use { cursor ->
+            while (cursor.moveToNext()) {
+                val id = cursor.getString(0) ?: continue
+                val displayName = cursor.getString(1) ?: continue
+                if (displayName.startsWith(FOLDER_PREFIX) && displayName.endsWith(".zip")) {
+                    found.add(DocumentsContract.buildDocumentUriUsingTree(tree, id) to displayName)
+                }
+            }
+        }
+        return found
+    }
+
+    /** Runs once a day when the app starts, if a folder was chosen. Failures stay quiet; the reminder covers them. */
+    suspend fun autoBackupIfDue(today: LocalDate) {
+        val folder = backupFolder() ?: return
+        if (prefs.lastAutoDay == today.toEpochDay()) return
+        try {
+            backupToFolder(folder, today)
+            prefs.lastAutoDay = today.toEpochDay()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Folder removed or permission lost: the owner is warned after seven days without a backup.
+        }
+    }
+
+    /** A backup file in the app's cache, ready to be sent with the share sheet. */
+    suspend fun exportForSharing(day: LocalDate): File = withContext(Dispatchers.IO) {
+        val dir = File(context.cacheDir, "share").apply { mkdirs() }
+        dir.listFiles().orEmpty().forEach { it.delete() }
+        val file = File(dir, "$FOLDER_PREFIX$day.zip")
+        val json = snapshotJson()
+        file.outputStream().use { writeZip(it, json) }
+        prefs.lastBackupAt = System.currentTimeMillis()
+        file
     }
 
     suspend fun restore(uri: Uri) = withContext(Dispatchers.IO) {
@@ -291,6 +382,8 @@ class BackupManager(
         const val MAX_IMAGE_BYTES = 30L * 1024 * 1024
         const val MAX_ENTRIES = 50_000
         const val KEEP_SAFETY_COPIES = 3
+        const val KEEP_FOLDER_BACKUPS = 14
+        const val FOLDER_PREFIX = "TalhaKhata-backup-"
 
         /** Ordered so that referenced tables come before the tables that reference them. */
         val TABLES = listOf(

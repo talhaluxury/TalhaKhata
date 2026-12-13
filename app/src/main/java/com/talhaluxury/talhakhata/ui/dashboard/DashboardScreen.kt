@@ -37,6 +37,7 @@ import com.talhaluxury.talhakhata.domain.model.PaymentAccount
 import com.talhaluxury.talhakhata.domain.model.TradeType
 import com.talhaluxury.talhakhata.domain.report.Activity
 import com.talhaluxury.talhakhata.ui.components.AmountCard
+import com.talhaluxury.talhakhata.ui.components.BackupReminder
 import com.talhaluxury.talhakhata.ui.components.CenteredContent
 import com.talhaluxury.talhakhata.ui.components.EmptyState
 import com.talhaluxury.talhakhata.ui.components.IconBadge
@@ -61,6 +62,7 @@ fun DashboardScreen(
     onReports: () -> Unit,
     onHistory: () -> Unit,
     onDetails: (TradeType, String) -> Unit,
+    onBackup: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel) {
@@ -75,6 +77,7 @@ fun DashboardScreen(
     ScreenScaffold(title = state.businessName.ifBlank { "Talha Khata" }) { padding ->
         CenteredContent(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())) {
             Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                BackupReminder(onClick = onBackup)
                 // Today's sales
                 SoftCard(Modifier.fillMaxWidth(), onClick = { onOpen(TradeType.SALE) }, color = Navy) {
                     Column(

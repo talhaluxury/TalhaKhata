@@ -1,3 +1,12 @@
+# 0.6.3 - safer backups
+
+- **Settings > Backup and restore** now has: **Share backup** (WhatsApp, Drive, email), and
+  **Automatic daily backup**: choose a folder once and a backup is saved there each day the app is
+  opened (the newest 14 are kept). The folder is on the phone's storage, so it survives uninstalling
+  the app, unless the folder or the phone is wiped. Keep a shared copy outside the phone as well.
+- A red reminder on both dashboards when no backup was saved for 7 days (or ever, after the first day).
+- No database change.
+
 # 0.6.2 - new look (step 1)
 
 - Green gradient header on every screen, rounder cards, light status-bar icons.

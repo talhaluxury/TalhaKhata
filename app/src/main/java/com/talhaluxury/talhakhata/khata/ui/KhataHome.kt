@@ -40,6 +40,7 @@ import com.talhaluxury.talhakhata.ui.components.ScreenScaffold
 import com.talhaluxury.talhakhata.ui.components.SectionTitle
 import com.talhaluxury.talhakhata.ui.components.SoftCard
 import com.talhaluxury.talhakhata.ui.navigation.Routes
+import com.talhaluxury.talhakhata.ui.components.BackupReminder
 import com.talhaluxury.talhakhata.ui.theme.Emerald
 import com.talhaluxury.talhakhata.ui.theme.Spacing
 import com.talhaluxury.talhakhata.ui.theme.TileBlue
@@ -74,6 +75,7 @@ fun KhataHomeScreen(vm: KhataViewModel, go: (String) -> Unit) {
                             Text(range.describe(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
+                    item { BackupReminder(onClick = { go(Routes.SETTINGS) }) }
                     item {
                         SoftCard(Modifier.fillMaxWidth(), onClick = { go(KhataRoutes.SUPPLIERS) }, color = Emerald) {
                             Row(Modifier.padding(Spacing.md), verticalAlignment = Alignment.CenterVertically) {

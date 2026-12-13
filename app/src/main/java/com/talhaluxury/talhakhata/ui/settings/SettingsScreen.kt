@@ -1,5 +1,6 @@
 package com.talhaluxury.talhakhata.ui.settings
 
+import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +19,9 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -37,6 +40,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.FileProvider
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.talhaluxury.talhakhata.data.prefs.ThemeMode
@@ -49,7 +54,9 @@ import com.talhaluxury.talhakhata.ui.components.SectionTitle
 import com.talhaluxury.talhakhata.ui.components.SoftCard
 import com.talhaluxury.talhakhata.ui.components.TextEntryField
 import com.talhaluxury.talhakhata.ui.theme.Spacing
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 
 @Composable
 fun SettingsScreen(
@@ -70,6 +77,21 @@ fun SettingsScreen(
     }
     val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.restore(uri)
+    }
+    val context = LocalContext.current
+    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            val kept = try {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+                true
+            } catch (e: SecurityException) {
+                false
+            }
+            if (kept) viewModel.chooseBackupFolder(uri) else viewModel.showMessage("This folder cannot be used. Please choose another one.")
+        }
     }
 
     ScreenScaffold(title = "Settings") { padding ->
@@ -119,6 +141,34 @@ fun SettingsScreen(
                         SettingRow(Icons.Rounded.UploadFile, "Restore backup", "Replace all records from a file") {
                             if (!state.busy) confirmRestore = true
                         }
+                        SettingRow(Icons.Rounded.Share, "Share backup", "Send a backup to WhatsApp, Google Drive or email") {
+                            if (!state.busy) {
+                                viewModel.share { file ->
+                                    val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
+                                    val send = Intent(Intent.ACTION_SEND).apply {
+                                        type = "application/zip"
+                                        putExtra(Intent.EXTRA_STREAM, uri)
+                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    }
+                                    context.startActivity(Intent.createChooser(send, "Send backup"))
+                                }
+                            }
+                        }
+                        SettingRow(
+                            Icons.Rounded.Folder,
+                            if (state.backupFolder == null) "Automatic daily backup" else "Backup folder: " + state.backupFolder,
+                            if (state.backupFolder == null) "Choose a folder; a backup is saved there every day" else "Tap to choose a different folder",
+                        ) {
+                            if (!state.busy) pickFolder.launch(null)
+                        }
+                        if (state.backupFolder != null) {
+                            SettingRow(Icons.Rounded.FileDownload, "Back up to the folder now", "Save a fresh backup in your folder") {
+                                if (!state.busy) viewModel.backupToFolderNow()
+                            }
+                            SettingRow(Icons.Rounded.Refresh, "Turn off automatic backup", "Stop the daily backup to the folder") {
+                                if (!state.busy) viewModel.stopFolderBackup()
+                            }
+                        }
                         if (state.canUndoRestore) {
                             SettingRow(Icons.Rounded.Refresh, "Undo last restore", "Put back the data from before the last restore") {
                                 if (!state.busy) confirmUndo = true
@@ -126,6 +176,14 @@ fun SettingsScreen(
                         }
                     }
                 }
+                Text(
+                    if (state.lastBackupAt == 0L) {
+                        "No backup has been saved yet."
+                    } else {
+                        "Last backup: " + Instant.ofEpochMilli(state.lastBackupAt).atZone(ZoneId.systemDefault()).toLocalDate()
+                    },
+                    style = MaterialTheme.typography.titleSmall,
+                )
                 Text(
                     "The backup file is not password protected. Keep it somewhere safe.\n" +
                         "Talha Khata works fully offline.",

@@ -126,6 +126,7 @@ fun TalhaKhataNavHost(container: AppContainer) {
                     onReports = { openTab(Routes.REPORTS) },
                     onHistory = { open(Routes.HISTORY) },
                     onDetails = { type, id -> open(Routes.details(type, id)) },
+                    onBackup = { openTab(Routes.SETTINGS) },
                 )
             }
             TradeType.entries.forEach { type ->

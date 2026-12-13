@@ -1,6 +1,11 @@
 package com.talhaluxury.talhakhata
 
 import android.app.Application
+import java.time.LocalDate
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import com.talhaluxury.talhakhata.di.AppContainer
 import kotlin.concurrent.thread
 
@@ -11,5 +16,7 @@ class TalhaKhataApp : Application() {
         super.onCreate()
         // Off the main thread: only deletes old working files of unfinished scans.
         thread(name = "scan-cache-cleanup") { container.images.clearOldScanCache() }
+        // Once a day, if the owner chose a backup folder in Settings.
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { container.backup.autoBackupIfDue(LocalDate.now()) }
     }
 }
