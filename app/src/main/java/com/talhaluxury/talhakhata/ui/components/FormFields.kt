@@ -56,11 +56,18 @@ fun TextEntryField(
 
 @Composable
 fun AmountField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    val paisa = com.talhaluxury.talhakhata.core.Money.parseToPaisa(value)
+    val words: (@Composable () -> Unit)? = if (paisa != null && paisa > 0L) {
+        { Text(com.talhaluxury.talhakhata.core.NumberWords.ofPaisa(paisa)) }
+    } else {
+        null
+    }
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
         label = { Text(label) },
         prefix = { Text("Rs ") },
+        supportingText = words,
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         modifier = modifier.fillMaxWidth(),

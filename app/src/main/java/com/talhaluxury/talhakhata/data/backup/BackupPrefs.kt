@@ -21,6 +21,13 @@ class BackupPrefs(context: Context) {
             prefs.edit().putLong("last", value).apply()
         }
 
+    /** True when records changed after the last backup to the folder. */
+    var dirty: Boolean
+        get() = prefs.getBoolean("dirty", false)
+        set(value) {
+            prefs.edit().putBoolean("dirty", value).apply()
+        }
+
     /** Epoch day of the last automatic folder backup, so it runs once a day. */
     var lastAutoDay: Long
         get() = prefs.getLong("autoDay", -1L)

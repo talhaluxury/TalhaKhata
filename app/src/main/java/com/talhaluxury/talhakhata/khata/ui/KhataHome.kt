@@ -90,6 +90,13 @@ fun KhataHomeScreen(vm: KhataViewModel, go: (String) -> Unit) {
                                         style = MaterialTheme.typography.headlineMedium,
                                         color = Color.White,
                                     )
+                                    if (n.supplierOutstandingPaisa > 0L) {
+                                        Text(
+                                            com.talhaluxury.talhakhata.core.NumberWords.ofPaisa(n.supplierOutstandingPaisa),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = Color.White.copy(alpha = 0.85f),
+                                        )
+                                    }
                                 }
                                 Icon(Icons.Rounded.AccountBalance, contentDescription = null, tint = Color.White, modifier = Modifier.size(40.dp))
                             }

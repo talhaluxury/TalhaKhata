@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteException
 import android.net.Uri
 import android.provider.DocumentsContract
+import androidx.room.InvalidationTracker
 import androidx.room.withTransaction
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.talhaluxury.talhakhata.data.images.ImageStore
@@ -25,6 +26,8 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONException
@@ -46,6 +49,7 @@ class BackupManager(
     private val images: ImageStore,
 ) {
     private val prefs = BackupPrefs(context)
+    private val folderLock = Mutex()
 
     suspend fun export(uri: Uri) = withContext(Dispatchers.IO) {
         val json = snapshotJson()
@@ -79,7 +83,17 @@ class BackupManager(
     }
 
     /** Writes today's backup into the owner's folder and keeps the newest few. Returns the new file. */
-    suspend fun backupToFolder(tree: Uri, day: LocalDate): Uri = withContext(Dispatchers.IO) {
+    suspend fun backupToFolder(tree: Uri, day: LocalDate): Uri = folderLock.withLock {
+        prefs.dirty = false
+        try {
+            writeFolderBackup(tree, day)
+        } catch (e: Exception) {
+            prefs.dirty = true
+            throw e
+        }
+    }
+
+    private suspend fun writeFolderBackup(tree: Uri, day: LocalDate): Uri = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
         val rootId = DocumentsContract.getTreeDocumentId(tree)
         val parent = DocumentsContract.buildDocumentUriUsingTree(tree, rootId)
@@ -126,6 +140,30 @@ class BackupManager(
             throw e
         } catch (e: Exception) {
             // Folder removed or permission lost: the owner is warned after seven days without a backup.
+        }
+    }
+
+    /** Marks the data as changed whenever anything in the database is written. Call once, off the main thread. */
+    fun watchChanges() {
+        db.invalidationTracker.addObserver(
+            object : InvalidationTracker.Observer(WATCHED_TABLES) {
+                override fun onInvalidated(tables: Set<String>) {
+                    prefs.dirty = true
+                }
+            },
+        )
+    }
+
+    /** Called when the app goes to the background: saves a backup in the folder if anything changed. */
+    suspend fun backupIfChanged(today: LocalDate) {
+        val folder = backupFolder() ?: return
+        if (!prefs.dirty) return
+        try {
+            backupToFolder(folder, today)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // The owner is warned after seven days without a backup.
         }
     }
 
@@ -383,6 +421,11 @@ class BackupManager(
         const val MAX_ENTRIES = 50_000
         const val KEEP_SAFETY_COPIES = 3
         const val KEEP_FOLDER_BACKUPS = 14
+        val WATCHED_TABLES = arrayOf(
+            "categories", "business_settings", "daily_sales", "market_bills", "business_expenses", "cash_movements",
+            "suppliers", "purchase_bills", "purchase_items", "supplier_payments", "customers",
+            "khata_sales", "khata_sale_items", "customer_payments", "stock_adjustments",
+        )
         const val FOLDER_PREFIX = "TalhaKhata-backup-"
 
         /** Ordered so that referenced tables come before the tables that reference them. */

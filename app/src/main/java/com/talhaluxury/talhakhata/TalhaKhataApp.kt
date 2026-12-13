@@ -11,12 +11,16 @@ import kotlin.concurrent.thread
 
 class TalhaKhataApp : Application() {
     val container by lazy { AppContainer(this) }
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate() {
         super.onCreate()
         // Off the main thread: only deletes old working files of unfinished scans.
         thread(name = "scan-cache-cleanup") { container.images.clearOldScanCache() }
         // Once a day, if the owner chose a backup folder in Settings.
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { container.backup.autoBackupIfDue(LocalDate.now()) }
+        appScope.launch {
+            container.backup.watchChanges()
+            container.backup.autoBackupIfDue(LocalDate.now())
+        }
     }
 }

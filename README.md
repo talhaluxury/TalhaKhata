@@ -1,3 +1,12 @@
+# 0.6.4
+
+- **Backup folder is now kept up to date.** When you leave the app (Home button, another app) and any
+  record changed since the last backup, a fresh backup replaces today's file in the folder you chose.
+  Android may stop an app a few seconds after it goes to the background, so this is very likely, but not
+  guaranteed, to finish. Keep using Share backup for an off-phone copy.
+- **Amounts in English words** under every amount box and under the suppliers banner, in the Pakistani
+  way: "One Lakh Eighty-Five Thousand Three Hundred".
+
 # 0.6.3 - safer backups
 
 - **Settings > Backup and restore** now has: **Share backup** (WhatsApp, Drive, email), and

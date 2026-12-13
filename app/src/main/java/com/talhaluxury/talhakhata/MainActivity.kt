@@ -2,6 +2,8 @@ package com.talhaluxury.talhakhata
 
 import android.graphics.Color
 import android.os.Bundle
+import java.time.LocalDate
+import kotlinx.coroutines.launch
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -25,6 +27,13 @@ import com.talhaluxury.talhakhata.ui.splash.SplashScreen
 import com.talhaluxury.talhakhata.ui.theme.TalhaKhataTheme
 
 class MainActivity : ComponentActivity() {
+    /** Leaving the app is the moment to save the day's work into the backup folder. */
+    override fun onStop() {
+        super.onStop()
+        val app = application as TalhaKhataApp
+        app.appScope.launch { app.container.backup.backupIfChanged(LocalDate.now()) }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
