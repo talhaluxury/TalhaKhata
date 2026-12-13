@@ -3,17 +3,31 @@ package com.talhaluxury.talhakhata.khata.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountBalance
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.Sell
+import androidx.compose.material.icons.rounded.ShoppingBag
+import androidx.compose.material.icons.rounded.ShoppingCart
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.talhaluxury.talhakhata.core.Money
@@ -26,7 +40,14 @@ import com.talhaluxury.talhakhata.ui.components.ScreenScaffold
 import com.talhaluxury.talhakhata.ui.components.SectionTitle
 import com.talhaluxury.talhakhata.ui.components.SoftCard
 import com.talhaluxury.talhakhata.ui.navigation.Routes
+import com.talhaluxury.talhakhata.ui.theme.Emerald
 import com.talhaluxury.talhakhata.ui.theme.Spacing
+import com.talhaluxury.talhakhata.ui.theme.TileBlue
+import com.talhaluxury.talhakhata.ui.theme.TileGreen
+import com.talhaluxury.talhakhata.ui.theme.TileNavy
+import com.talhaluxury.talhakhata.ui.theme.TileOrange
+import com.talhaluxury.talhakhata.ui.theme.TilePurple
+import com.talhaluxury.talhakhata.ui.theme.TileTeal
 import java.time.LocalDate
 
 /** The business dashboard: today's figures, quick buttons, and the way into every Khata screen. */
@@ -53,17 +74,36 @@ fun KhataHomeScreen(vm: KhataViewModel, go: (String) -> Unit) {
                             Text(range.describe(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
+                    item {
+                        SoftCard(Modifier.fillMaxWidth(), onClick = { go(KhataRoutes.SUPPLIERS) }, color = Emerald) {
+                            Row(Modifier.padding(Spacing.md), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        "Total outstanding (suppliers)",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = Color.White.copy(alpha = 0.85f),
+                                    )
+                                    Text(
+                                        Money.format(n.supplierOutstandingPaisa),
+                                        style = MaterialTheme.typography.headlineMedium,
+                                        color = Color.White,
+                                    )
+                                }
+                                Icon(Icons.Rounded.AccountBalance, contentDescription = null, tint = Color.White, modifier = Modifier.size(40.dp))
+                            }
+                        }
+                    }
                     item { QuickActions(go) }
                     item {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            AmountCard("Total sales", Money.format(n.salesPaisa), Modifier.weight(1f))
-                            AmountCard("Cash sales", Money.format(n.cashSalesPaisa), Modifier.weight(1f))
+                            AmountCard("Total sales", Money.format(n.salesPaisa), Modifier.weight(1f), icon = Icons.Rounded.ShoppingCart, tint = TileGreen)
+                            AmountCard("Cash sales", Money.format(n.cashSalesPaisa), Modifier.weight(1f), icon = Icons.Rounded.Payments, tint = TileBlue)
                         }
                     }
                     item {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            AmountCard("Credit sales", Money.format(n.creditSalesPaisa), Modifier.weight(1f))
-                            AmountCard("Expenses", Money.format(n.expensesPaisa), Modifier.weight(1f))
+                            AmountCard("Credit sales", Money.format(n.creditSalesPaisa), Modifier.weight(1f), icon = Icons.Rounded.Sell, tint = TilePurple)
+                            AmountCard("Expenses", Money.format(n.expensesPaisa), Modifier.weight(1f), icon = Icons.Rounded.AccountBalanceWallet, tint = TileOrange)
                         }
                     }
                     item {
@@ -93,27 +133,16 @@ fun KhataHomeScreen(vm: KhataViewModel, go: (String) -> Unit) {
                     item {
                         SoftCard(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                                val p = n.profit
-                                Text(
-                                    if (p.isComplete) "Profit" else "Estimated profit",
-                                    style = MaterialTheme.typography.titleSmall,
-                                )
-                                if (p.salesPaisa == 0L) {
+                                Text("Your profit", style = MaterialTheme.typography.titleSmall)
+                                if (n.salesPaisa == 0L) {
                                     Text("No sales in this period.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 } else {
-                                    Text(Money.format(p.netProfitPaisa), style = MaterialTheme.typography.headlineSmall)
+                                    Text(Money.format(n.enteredProfitPaisa - n.expensesPaisa), style = MaterialTheme.typography.headlineSmall)
                                     Text(
-                                        "Sales minus the cost of the suits sold, minus expenses.",
+                                        "Profit you typed on the sales (" + Money.format(n.enteredProfitPaisa) + ") minus expenses (" + Money.format(n.expensesPaisa) + ").",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
-                                    if (!p.isComplete) {
-                                        Text(
-                                            "${p.uncostedUnits} sold suit(s) have no purchase cost on record, so this is only an estimate. Add the purchase bills for them.",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.error,
-                                        )
-                                    }
                                 }
                             }
                         }
@@ -143,23 +172,38 @@ fun KhataHomeScreen(vm: KhataViewModel, go: (String) -> Unit) {
     }
 }
 
+private data class QuickAction(val label: String, val icon: ImageVector, val tint: Color, val onClick: () -> Unit)
+
 @Composable
 private fun QuickActions(go: (String) -> Unit) {
     val actions = listOf(
-        "Add purchase bill" to { go(KhataRoutes.purchaseNew()) },
-        "Add sale" to { go(KhataRoutes.saleNew()) },
-        "Add expense" to { go(Routes.form(TradeType.EXPENSE)) },
-        "Supplier payment" to { go(KhataRoutes.spayNew()) },
-        "Customer payment" to { go(KhataRoutes.cpayNew()) },
-        "View reports" to { go(KhataRoutes.REPORTS) },
+        QuickAction("Add purchase", Icons.Rounded.ShoppingBag, TileGreen) { go(KhataRoutes.purchaseNew()) },
+        QuickAction("Add sale", Icons.Rounded.ShoppingCart, TileBlue) { go(KhataRoutes.saleNew()) },
+        QuickAction("Add expense", Icons.Rounded.AccountBalanceWallet, TileOrange) { go(Routes.form(TradeType.EXPENSE)) },
+        QuickAction("Supplier payment", Icons.Rounded.Payments, TilePurple) { go(KhataRoutes.spayNew()) },
+        QuickAction("Customer payment", Icons.Rounded.Groups, TileTeal) { go(KhataRoutes.cpayNew()) },
+        QuickAction("Reports", Icons.Rounded.BarChart, TileNavy) { go(KhataRoutes.REPORTS) },
     )
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        actions.chunked(2).forEach { pair ->
+        Text("Quick actions", style = MaterialTheme.typography.titleMedium)
+        actions.chunked(3).forEach { rowActions ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                pair.forEach { (label, action) ->
-                    Button(onClick = action, modifier = Modifier.weight(1f)) { Text(label, maxLines = 2, textAlign = TextAlign.Center) }
+                rowActions.forEach { action ->
+                    SoftCard(
+                        Modifier.weight(1f),
+                        onClick = action.onClick,
+                        color = action.tint.copy(alpha = 0.12f).compositeOver(MaterialTheme.colorScheme.surfaceContainer),
+                    ) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(vertical = Spacing.md, horizontal = Spacing.xs),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(action.icon, contentDescription = null, tint = action.tint, modifier = Modifier.size(28.dp))
+                            Text(action.label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 2)
+                        }
+                    }
                 }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }

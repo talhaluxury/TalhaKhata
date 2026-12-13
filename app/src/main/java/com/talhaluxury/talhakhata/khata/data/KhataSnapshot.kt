@@ -225,6 +225,12 @@ data class KhataSnapshot(
         )
     }
 
+    /** Profit typed by the owner: suits sold x profit per suit, for the sales in the range. */
+    fun enteredProfitIn(range: DateRange?): Long {
+        val ids = salesIn(range).map { it.id }.toSet()
+        return saleItems.filter { it.saleId in ids }.sumOf { it.quantity * it.profitPaisa }
+    }
+
     fun soldQuantityIn(range: DateRange?): Long {
         val ids = salesIn(range).map { it.id }.toSet()
         return saleItems.filter { it.saleId in ids }.sumOf { it.quantity }
@@ -249,6 +255,7 @@ data class KhataSnapshot(
             monthExpensesPaisa = expensesIn(month).sumOf { it.core.amountPaisa },
             profit = profitLoss(range, stock),
             soldQuantity = soldQuantityIn(range),
+            enteredProfitPaisa = enteredProfitIn(range),
         )
     }
 }
@@ -267,4 +274,6 @@ data class DashboardNumbers(
     val monthExpensesPaisa: Long,
     val profit: ProfitLoss,
     val soldQuantity: Long,
+    /** Sum of the profit the owner typed on the sold suits (before expenses). */
+    val enteredProfitPaisa: Long = 0,
 )

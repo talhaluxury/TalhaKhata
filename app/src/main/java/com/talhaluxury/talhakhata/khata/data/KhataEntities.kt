@@ -1,5 +1,6 @@
 package com.talhaluxury.talhakhata.khata.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -147,6 +148,8 @@ data class SaleItemEntity(
     val quantity: Long,
     val ratePaisa: Long,
     val totalPaisa: Long,
+    /** The profit the owner typed for ONE suit of this item. The app never works profit out by itself. */
+    @ColumnInfo(defaultValue = "0") val profitPaisa: Long = 0,
 )
 
 @Entity(

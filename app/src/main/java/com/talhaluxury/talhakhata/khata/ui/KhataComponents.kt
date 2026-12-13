@@ -207,8 +207,8 @@ fun FilterBar(
 // ---- item rows -------------------------------------------------------------------------------
 
 val ItemRowsSaver = listSaver<List<ItemRowInput>, String>(
-    save = { rows -> rows.flatMap { listOf(it.name, it.quantity, it.rate) } },
-    restore = { flat -> flat.chunked(3).map { ItemRowInput(it[0], it[1], it[2]) } },
+    save = { rows -> rows.flatMap { listOf(it.name, it.quantity, it.rate, it.profit) } },
+    restore = { flat -> flat.chunked(4).map { ItemRowInput(it[0], it[1], it[2], it[3]) } },
 )
 
 @Composable
@@ -222,6 +222,7 @@ fun ItemRowsEditor(
     onChange: (List<ItemRowInput>) -> Unit,
     rateLabel: String,
     knownNames: List<String>,
+    profitLabel: String? = null,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         rows.forEachIndexed { index, row ->
@@ -258,6 +259,9 @@ fun ItemRowsEditor(
                         )
                         AmountField(rateLabel, row.rate, { v -> onChange(rows.mapIndexed { i, r -> if (i == index) r.copy(rate = v) else r }) }, Modifier.weight(1f))
                     }
+                    if (profitLabel != null) {
+                        AmountField(profitLabel, row.profit, { v -> onChange(rows.mapIndexed { i, r -> if (i == index) r.copy(profit = v) else r }) }, Modifier.fillMaxWidth())
+                    }
                     val total = ItemRules.rowTotal(row)
                     Text(
                         "Total: " + (total?.let { Money.format(it) } ?: "-"),
@@ -271,6 +275,9 @@ fun ItemRowsEditor(
         OutlinedButton(onClick = { onChange(rows + ItemRowInput()) }, modifier = Modifier.fillMaxWidth()) { Text("+ Add another item") }
         val sum = rows.sumOf { ItemRules.rowTotal(it) ?: 0L }
         MoneyLine("Bill total", sum, bold = true)
+        if (profitLabel != null) {
+            MoneyLine("Your profit on this sale", rows.sumOf { ItemRules.rowProfit(it) ?: 0L }, bold = true)
+        }
     }
 }
 

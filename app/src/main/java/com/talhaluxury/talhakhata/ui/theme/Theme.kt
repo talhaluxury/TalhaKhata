@@ -17,13 +17,22 @@ import androidx.compose.ui.unit.sp
 
 val Navy = Color(0xFF0B2545)
 val NavyDeep = Color(0xFF061A33)
-val Emerald = Color(0xFF067A55)
+val Emerald = Color(0xFF0B6B3A)
+val GreenDeep = Color(0xFF064B29)
+
+/** Colours of the icon tiles and cards on the dashboard. */
+val TileGreen = Color(0xFF16A34A)
+val TileBlue = Color(0xFF2563EB)
+val TilePurple = Color(0xFF7C3AED)
+val TileOrange = Color(0xFFEA580C)
+val TileTeal = Color(0xFF0891B2)
+val TileNavy = Color(0xFF1E3A8A)
 val EmeraldBright = Color(0xFF34D399)
 
 private val LightColors = lightColorScheme(
     primary = Emerald,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFDCF3EA),
+    primaryContainer = Color(0xFFD9F2E3),
     onPrimaryContainer = Color(0xFF04382A),
     secondary = Navy,
     onSecondary = Color.White,

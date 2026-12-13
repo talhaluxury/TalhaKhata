@@ -22,6 +22,7 @@ import com.talhaluxury.talhakhata.khata.data.CustomerEntity
 import com.talhaluxury.talhakhata.khata.data.CustomerPaymentEntity
 import com.talhaluxury.talhakhata.khata.data.KhataDao
 import com.talhaluxury.talhakhata.khata.data.MIGRATION_3_4
+import com.talhaluxury.talhakhata.khata.data.MIGRATION_4_5
 import com.talhaluxury.talhakhata.khata.data.PurchaseBillEntity
 import com.talhaluxury.talhakhata.khata.data.PurchaseItemEntity
 import com.talhaluxury.talhakhata.khata.data.SaleEntity
@@ -52,7 +53,7 @@ import com.talhaluxury.talhakhata.khata.data.SupplierPaymentEntity
         CustomerPaymentEntity::class,
         StockAdjustmentEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -68,7 +69,7 @@ abstract class TalhaKhataDatabase : RoomDatabase() {
     companion object {
         fun create(context: Context): TalhaKhataDatabase =
             Room.databaseBuilder(context, TalhaKhataDatabase::class.java, "talha_khata.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .addCallback(SeedCallback)
                 .build()
 

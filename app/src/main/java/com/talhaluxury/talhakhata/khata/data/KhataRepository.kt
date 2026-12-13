@@ -296,7 +296,7 @@ class KhataRepository(
             }
             dao.insertSaleItems(
                 input.items.mapIndexed { index, item ->
-                    SaleItemEntity(newId(), saleId, index, item.name, item.quantity, item.ratePaisa, item.totalPaisa)
+                    SaleItemEntity(newId(), saleId, index, item.name, item.quantity, item.ratePaisa, item.totalPaisa, item.profitPaisa)
                 },
             )
         }

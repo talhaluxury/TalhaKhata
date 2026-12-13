@@ -42,7 +42,7 @@ class MainActivity : ComponentActivity() {
             DisposableEffect(dark, splash) {
                 val darkBars = dark || splash
                 val style = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkBars }
-                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+                enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT), navigationBarStyle = style)
                 onDispose { }
             }
 

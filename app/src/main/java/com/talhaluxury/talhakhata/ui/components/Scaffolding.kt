@@ -1,5 +1,6 @@
 package com.talhaluxury.talhakhata.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
@@ -24,13 +26,19 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.talhaluxury.talhakhata.ui.theme.Emerald
+import com.talhaluxury.talhakhata.ui.theme.GreenDeep
 import com.talhaluxury.talhakhata.ui.theme.Spacing
 
 /** The outer NavHost already handles system bars at the bottom, so no bottom insets here. */
@@ -46,16 +54,29 @@ fun ScreenScaffold(
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = {
-                    if (onBack != null) {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
+                    .background(Brush.horizontalGradient(listOf(GreenDeep, Emerald))),
+            ) {
+                TopAppBar(
+                    title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    navigationIcon = {
+                        if (onBack != null) {
+                            IconButton(onClick = onBack) {
+                                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                            }
                         }
-                    }
-                },
-            )
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        scrolledContainerColor = Color.Transparent,
+                        titleContentColor = Color.White,
+                        navigationIconContentColor = Color.White,
+                    ),
+                )
+            }
         },
         floatingActionButton = {
             if (onAdd != null) {
@@ -89,9 +110,9 @@ fun SoftCard(
     content: @Composable () -> Unit,
 ) {
     if (onClick == null) {
-        Surface(modifier, shape = MaterialTheme.shapes.large, color = color, shadowElevation = 2.dp) { content() }
+        Surface(modifier, shape = RoundedCornerShape(20.dp), color = color, shadowElevation = 2.dp) { content() }
     } else {
-        Surface(onClick, modifier, shape = MaterialTheme.shapes.large, color = color, shadowElevation = 2.dp) {
+        Surface(onClick, modifier, shape = RoundedCornerShape(20.dp), color = color, shadowElevation = 2.dp) {
             content()
         }
     }
@@ -128,7 +149,12 @@ fun AmountCard(
     tint: Color = MaterialTheme.colorScheme.primary,
     onClick: (() -> Unit)? = null,
 ) {
-    SoftCard(modifier, onClick) {
+    val background = if (icon != null) {
+        tint.copy(alpha = 0.12f).compositeOver(MaterialTheme.colorScheme.surfaceContainer)
+    } else {
+        MaterialTheme.colorScheme.surfaceContainer
+    }
+    SoftCard(modifier, onClick, color = background) {
         Column(Modifier.fillMaxWidth().padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             if (icon != null) IconBadge(icon, tint)
             Text(

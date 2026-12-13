@@ -1,3 +1,20 @@
+# 0.6.2 - new look (step 1)
+
+- Green gradient header on every screen, rounder cards, light status-bar icons.
+- Khata dashboard: green "Total outstanding (suppliers)" banner, coloured cards with icons, and a
+  "Quick actions" grid of icon tiles. No data, database or logic was changed.
+- Still to restyle: supplier ledger table, bill and sale forms, reports, the Home tab.
+
+# 0.6.1 - profit typed by the owner
+
+- The app no longer works out profit by itself on the Khata dashboard. In **Add sale**, every item has a
+  **Your profit per suit** box. The dashboard card **Your profit** = (suits sold x the profit you typed)
+  minus expenses for the chosen period.
+- Database version 5: one new column, `khata_sale_items.profitPaisa` (default 0), added by `MIGRATION_4_5`.
+  Existing sales keep working and show 0 profit until you edit them and type a profit.
+- Fixed a test that did not compile (`KhataExportTest`), which made the unit-test step fail.
+- Not changed: the exported reports (PDF / Excel / CSV) still contain the old automatic profit statement.
+
 # Talha Khata
 
 **Version 0.6.0 adds the Khata tab:** suppliers, purchase bills with item rows, supplier payments, daily sales,
@@ -140,20 +157,19 @@ and press Confirm and save bill.**
   data if you have it switched on in the phone's settings; this is a phone setting, not something the
   app does.
 
-## Current implementation status and verification
-
-The project contains both the original trade-entry screens and the newer Khata accounting section. The Khata section includes supplier/customer accounts and ledgers, multi-item purchase and sale forms, dated payments, stock calculations using weighted-average cost, cash book, reports, and PDF/XLSX/CSV export code. Daily expenses continue to use the app expense records and are included in the Khata dashboard/reports.
-
-Important verification note: the ZIP provided for this handoff has not been successfully compiled in this environment. The Gradle wrapper attempted to download Gradle but network access was unavailable (`UnknownHostException: services.gradle.org`). Therefore no APK or successful build is claimed here. Run the GitHub Actions workflow or build in Android Studio with network access and resolve any errors it reports before using the app for live accounts.
-
-Known limitations and precautions:
-- OCR uses the bundled on-device Latin model; Urdu-script handwritten/printed bills may need manual entry. Always review scanned values.
-- Screen flows, camera/OCR, Room migrations, exports, and backup/restore should be manually tested on a phone using `MANUAL_QA_CHECKLIST.md`.
-- Profit is only reliable where sold stock has known purchase cost. The app must disclose uncosted units rather than presenting an unsupported exact profit.
-- The debug APK is intended for testing, not public distribution. Keep the repository private while using its committed debug signing key.
-- Backups should be copied off the phone regularly. Do not uninstall the app when preserving local database data.
-
-See `TALHA_KHATA_COMPLETE_SPEC.md` for the complete business rules and acceptance requirements, and `MANUAL_QA_CHECKLIST.md` for the phone testing steps.
+## Known limitations
+- **This release was reviewed by reading the code and was not compiled or run by the person who wrote
+  it** (no Android SDK or network was available). The GitHub Actions run is the first real build. If it
+  fails, send the failing step's log.
+- No automatic tests for screens, the camera, OCR or the database. Use the checklist above.
+- Database migrations 1 to 2 and 2 to 3 exist and keep all rows, but they are not covered by an
+  automatic migration test, because the schema files are not committed yet (see below).
+- Backups and CSV files are not password protected.
+- The "Undo last restore" copy is erased if the app is uninstalled, and only the last three are kept.
+- OCR is only as good as the photo; Urdu-script bills are not read. Always check scanned values.
+- Not built: PDF export, transfers between accounts, customer and supplier ledgers, stock and profit,
+  app lock, Urdu screens. Profit is deliberately not shown: it needs stock and cost-of-goods data.
+- The APK is a debug build (larger and slower than a release build).
 
 ## Architecture
 ```

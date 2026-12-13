@@ -76,3 +76,13 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_stock_adjustments_date` ON `stock_adjustments` (`date`)")
     }
 }
+
+/**
+ * Version 5: the owner can type the profit per suit on each sale item.
+ * It only ADDS one column with a default, so every record from version 4 is kept.
+ */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `khata_sale_items` ADD COLUMN `profitPaisa` INTEGER NOT NULL DEFAULT 0")
+    }
+}

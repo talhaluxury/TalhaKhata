@@ -53,9 +53,9 @@ fun DateRange?.describe(): String = if (this == null) {
 }
 
 /** One typed item row, exactly as the user entered it (text), before it is checked. */
-data class ItemRowInput(val name: String = "", val quantity: String = "", val rate: String = "")
+data class ItemRowInput(val name: String = "", val quantity: String = "", val rate: String = "", val profit: String = "")
 
-data class ParsedItem(val name: String, val quantity: Long, val ratePaisa: Long) {
+data class ParsedItem(val name: String, val quantity: Long, val ratePaisa: Long, val profitPaisa: Long = 0) {
     val totalPaisa: Long get() = quantity * ratePaisa
 }
 
@@ -72,6 +72,20 @@ object ItemRules {
 
     /** Price of one suit; must be above zero. */
     fun parseRate(text: String): Long? = Money.parseToPaisa(text)?.takeIf { it > 0 }
+
+    /** Profit typed for ONE suit: empty means 0. Null if the text is not a valid amount. */
+    fun parseProfit(text: String): Long? = if (text.isBlank()) 0L else Money.parseToPaisa(text)
+
+    /** Profit of the whole row (suits x profit per suit), or null if it cannot be worked out. */
+    fun rowProfit(row: ItemRowInput): Long? {
+        val q = parseQuantity(row.quantity) ?: return null
+        val p = parseProfit(row.profit) ?: return null
+        return try {
+            Math.multiplyExact(q, p).takeIf { it <= Money.MAX_PAISA }
+        } catch (e: ArithmeticException) {
+            null
+        }
+    }
 
     /** Row total in paisa, or null if the row is not complete or too large. */
     fun rowTotal(row: ItemRowInput): Long? {
@@ -90,7 +104,7 @@ object ItemRules {
         var number = 0
         for (row in rows) {
             number++
-            if (row.name.isBlank() && row.quantity.isBlank() && row.rate.isBlank()) continue
+            if (row.name.isBlank() && row.quantity.isBlank() && row.rate.isBlank() && row.profit.isBlank()) continue
             if (row.name.isBlank()) return Result.failure(IllegalArgumentException("Item $number needs a name"))
             val q = parseQuantity(row.quantity)
                 ?: return Result.failure(IllegalArgumentException("Item $number: quantity must be a whole number from 1 to $MAX_QUANTITY"))
@@ -98,7 +112,10 @@ object ItemRules {
                 ?: return Result.failure(IllegalArgumentException("Item $number: rate must be more than 0"))
             val total = rowTotal(row)
                 ?: return Result.failure(IllegalArgumentException("Item $number: the amount is too large"))
-            items.add(ParsedItem(row.name.trim(), q, r))
+            val profit = parseProfit(row.profit)
+                ?: return Result.failure(IllegalArgumentException("Item $number: the profit is not a valid amount"))
+            if (rowProfit(row) == null) return Result.failure(IllegalArgumentException("Item $number: the profit is too large"))
+            items.add(ParsedItem(row.name.trim(), q, r, profit))
             if (total <= 0) return Result.failure(IllegalArgumentException("Item $number: the amount is wrong"))
         }
         if (items.isEmpty()) return Result.failure(IllegalArgumentException("Add at least one item"))

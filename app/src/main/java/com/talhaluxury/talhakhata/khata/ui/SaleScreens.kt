@@ -79,7 +79,7 @@ fun SaleFormScreen(vm: KhataViewModel, saleId: String?, presetCustomer: String?,
                             method = sale.receivedMethod
                             if (sale.saleType == SaleType.CREDIT && sale.receivedPaisa > 0) receivedText = Money.toInput(sale.receivedPaisa)
                             rowsState.value = s.itemsOfSale(sale.id).map {
-                                ItemRowInput(it.name, it.quantity.toString(), Money.toInput(it.ratePaisa))
+                                ItemRowInput(it.name, it.quantity.toString(), Money.toInput(it.ratePaisa), if (it.profitPaisa == 0L) "" else Money.toInput(it.profitPaisa))
                             }.ifEmpty { listOf(ItemRowInput()) }
                         }
                         initialized = true
@@ -157,7 +157,7 @@ fun SaleFormScreen(vm: KhataViewModel, saleId: String?, presetCustomer: String?,
                     }
 
                     Text("Items sold", style = MaterialTheme.typography.titleMedium)
-                    ItemRowsEditor(rows, { rowsState.value = it }, "Sale rate (per suit)", s.knownItemNames())
+                    ItemRowsEditor(rows, { rowsState.value = it }, "Sale rate (per suit)", s.knownItemNames(), profitLabel = "Your profit per suit")
 
                     if (type == SaleType.CREDIT) {
                         AmountField("Received now (optional)", receivedText, { receivedText = it })
